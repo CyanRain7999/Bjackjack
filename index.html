@@ -1021,6 +1021,29 @@ button.pathIndex:disabled{border:0;opacity:.85;color:#cebedb}
 @media(hover:hover){.routeTile:hover,.tripProgress:hover,.pauseGame:hover{filter:brightness(1.18)}}
 .botPace{display:flex;gap:6px;align-items:center;color:#ffdea0;font-size:15px;white-space:nowrap}
 .botPace .tag{flex:1;font-size:15px;min-height:33px;padding:3px}
+.sheet .mixOpen{flex:none;justify-content:flex-start;padding-inline:10px;gap:9px;--fill:#193f47;--rim:#50aba2;--glow:#296163;--dark:#152f3d;color:#acffdb}
+.mixOpen span{margin-left:auto;font-size:14px;color:#ffda85}
+.mixDeck{display:flex;align-items:center;justify-content:space-between;padding:14px 17px;min-height:87px;clip-path:var(--pixel);background:linear-gradient(107deg,#163e47,#121c36);box-shadow:inset 0 0 0 2px #418182,inset 0 0 0 5px #172536}
+.trackTitle{display:grid;gap:4px;color:#9aeacf;font-size:14px}
+.trackTitle b{color:#ffea9e;font-size:23px;letter-spacing:2px;text-shadow:0 3px #391f3d}
+.mixMeter{display:flex;gap:4px;align-items:end;height:50px}
+.mixMeter i{display:block;width:8px;height:calc(var(--h)*6px);background:linear-gradient(#ff9860 5%,#ffe482 30%,#46e0bb 85%);mask:repeating-linear-gradient(to top,#000 0 4px,transparent 4px 6px);animation:levels 469ms linear infinite alternate;animation-delay:calc(var(--i)*-129ms)}
+@keyframes levels{0%,18%{height:calc(var(--h)*3px)}68%,100%{height:calc(var(--h)*6px)}}
+@media(prefers-reduced-motion:reduce){.mixMeter i{animation:none}}
+.mixMeter.off i{height:6px;animation:none;filter:grayscale(1)}
+.mixControls{padding:5px 11px;background:#1c142e;clip-path:var(--pixel)}
+.mixLevel{--tone:#7af5d1;display:flex;align-items:center;gap:12px;min-height:45px;font-size:16px;color:var(--tone)}
+.mixLevel+.mixLevel{--tone:#ffcf6f}
+.mixLevel output{width:43px;text-align:right;font-size:15px}
+.mixLevel input{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:42px;touch-action:pan-y;background:linear-gradient(to right,var(--tone) var(--vol),#504064 var(--vol)) center/100% 8px no-repeat}
+.mixLevel input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:21px;height:26px;border:2px solid #221735;box-shadow:inset 0 -4px #1a123e60,inset 0 3px #fff6;background:var(--tone)}
+.mixLevel input::-moz-range-thumb{width:18px;height:23px;border:2px solid #221735;border-radius:0;background:var(--tone)}
+.soundPanel .mixAuto{flex:none;height:43px}
+.mixTracks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mixTracks .tag{height:47px;gap:10px;font-size:16px}
+.mixTracks small{color:#a8ddff;font-size:13px}
+.mixTracks .on small{color:#ffec98}
+.soundPanel .sub{font-size:14px;text-align:center}
 .backGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
 .backChoice,.festivalRecord{clip-path:var(--pixel);color:#ffda91;background:linear-gradient(135deg,#502e48,#261f39);box-shadow:inset 0 0 0 2px #865266;touch-action:pan-y}
 .backChoice{display:grid;justify-items:center;align-content:center;gap:6px;padding:14px 3px;font-size:17px}
@@ -1206,7 +1229,7 @@ button.pathIndex:disabled{border:0;opacity:.85;color:#cebedb}
   <h1 class="word" id="word"></h1>
   <div id="journey" hidden></div>
   <div id="purse"></div><div id="round"></div>
-  <button id="mute" class="tool" data-act="mute" aria-label="音效" title="音效"></button>
+  <button id="mute" class="tool" data-act="mute" aria-label="游戏声音" title="开关声音 · 点问号调音量"></button>
   <button id="guide" class="tool" data-act="guide" aria-label="玩法和菜单" title="玩法和菜单"></button>
   <button id="tableHome" class="tool" data-act="tableHome" title="保存并回首页" aria-label="保存并回首页" hidden>首页</button>
 </header>
@@ -2450,7 +2473,7 @@ function hybridAction(k){
    if(k.startsWith('mix-')&&sheet==='mixpick'){
      const kind=k.slice(4);
      if(kind!=='plain'&&!Object.hasOwn(MIXES,kind))return true;
-     chooseMix(kind==='plain'?'':kind);return true;
+     chooseMix(kind==='plain'?'':kind);sound(kind==='plain'?'card':kind);return true;
    }
  }
  if(G.phase!=='play'||!p.blend)return false;
@@ -2459,7 +2482,7 @@ function hybridAction(k){
    const o=shiftOptions(p)[Number(k.slice(6))];
    if(useShift(p,o)){
      G.say=o.title+' · 威力 '+o.score.power;
-     closeSheet();paint();save();play([523,784,1047]);
+     closeSheet();paint();save();cardSound(p.hand[o.i]);
      toast('已改牌 · '+(o.score.mixes.join('　')||o.title));
    }
    return true;
@@ -4334,7 +4357,7 @@ function finishGift(mode){
   q.shopping=botShop(q,level);
  }
  G.offers=[];G.phase='build';G.shop=makeShop(p);rewardIdx=gemIdx=targetIdx=-1;
- save();showShop(msg);play([440,660,880]);
+ save();showShop(msg);sound('coin');
 }
 
 // Preferences affect future offers. They never consume or grant a skill.
@@ -4602,7 +4625,7 @@ function doneShop(kind,arg){
  }
  const p=G.ps[0],msg=purchase(p,G.shop,kind,arg);
  if(msg===null)return showShop('这件商品暂时无法购买。');
- save();showShop(msg);play([698,880,1047]);
+ save();showShop(msg);sound('buy');
 }
 function leaveMarket(){
  if(G.phase!=='build')return;
@@ -4666,7 +4689,7 @@ function playerMove(id){
  const p=G.ps[0];
  if(G.phase!=='play'||!sneakOK(p,id))return;
  const m=startMove(p,id,level),who=chooseWatcher(G.ps,0,m.obs,level),r=settleMove(G.ps,m,who);
- G.say=r.note;closeSheet();paint();save();play([523,784,988]);
+ G.say=r.note;closeSheet();paint();save();sound(r.called?'success':'sneak');
  trickPanel(CUES[m.obs.signal]+' · 嫌疑 +'+r.heat+'<br>'+r.note)
 }
 function askWatch(){
@@ -4681,7 +4704,7 @@ function askWatch(){
 function startEnemyMove(p,id){
  const m=startMove(p,id,level),me=G.ps[0];
  if(!m.silent&&canWatch(me)&&!G.autoPass){
-  G.pending=m;G.phase='watch';save();askWatch();
+  G.pending=m;G.phase='watch';save();askWatch();sound('suspect');
  }else finishEnemyMove(m,false);
 }
 function finishEnemyMove(m,humanCall){
@@ -4696,7 +4719,7 @@ function finishEnemyMove(m,humanCall){
    G.say=NAMES[p.seat]+'「'+(r.real?style.caught:style.fooled)+'」';
   }
   if(r.called)toast((who===0?'你':NAMES[who])+(r.real?'抓中！'+NAMES[p.seat]+'罚 2 根':'抓空！自己罚 1 根'));
-  play(r.called?[392,270]:[523,620]);
+  sound(r.called?(who===0&&!r.real?'caught':'success'):'botCard');
  }else{p.last=m.id==='drawtwo'?'要牌':'看牌中';G.say=NAMES[p.seat]+' · '+p.last}
  paint();save();later(nextBot,r.called?940:360);
 }
@@ -4747,6 +4770,7 @@ function beginQte(id,restore=false){
  <div class="legend"><span>危险</span><b>完美</b><span>危险</span></div></div>
  <button id="strike" class="strike" data-act="strike" aria-label="出手">${ico('swiftpaw')} <b>出 手</b></button>
  <div class="controlHint">点按出手　或按 <kbd>空格</kbd></div>${practice?'<button data-act="endTrial" class="tag roundPass">退出练手</button>':''}`,false,practice?'watch':id);
+ sound('sneak');
  config.begin=performance.now();
  config.frame=requestAnimationFrame(frameSweep);
 }
@@ -4786,7 +4810,7 @@ function endSweep(t,timedOut=false){
   Object.assign(v,settleMove(G.ps,m,who));
   G.phase='verdict';G.verdict=v;G.attempt='';save();
  }
- play(!error?[660,988,1318,1568]:v.called?[247,174,124]:[523,784],.055,'triangle');
+ sound(!error?'perfect':v.called||timedOut||q.practice&&error>=.75?'caught':'success');
  verdictSheet(v);
 }
 function verdictSheet(v){
@@ -4828,7 +4852,9 @@ function chooseTwoSheet(){
 function keepOne(i){
  if(G.phase!=='two')return;
  const p=G.ps[0];drawChoice(p,i);G.phase='bots';G.active=0;G.say=p.state==='bust'?'爆牌':'二枚腰 · '+nameCard(p.hand.at(-1));
- closeSheet();paint();drawSeat(p,p.hand.length-1);play([430,615]);save();later(nextBot,560);
+ closeSheet();paint();drawSeat(p,p.hand.length-1);cardSound(p.hand.at(-1));
+ if(p.state==='bust')sound('bust',.11);
+ save();later(nextBot,560);
 }
 function endPractice(){
  dropLane();
@@ -4938,6 +4964,7 @@ function pauseToHome(){
 function backFlow(){
  if(homePanel(sheet)){pauseToHome();return true}
  switch(sheet){
+ case 'audio':guide();return true;
  case 'replaceRun':runPicker(pendingTour);return true;
  case 'mixbook':closeAlbum();return true;
  case 'mixpick':opening();return true;
@@ -4998,7 +5025,7 @@ function createGame(ids,festival=null){
  seatCast(G,ids);
  splitTable(G.ps);identifySeats(G);applyFestivalRules(G);
  makeKit(G.ps[0]);setMix(G.ps[0],festival?'mahjong':'');
- G.choice=pickStarter(G.ps[0]);save();opening();play([392,523,660]);
+ G.choice=pickStarter(G.ps[0]);save();opening();sound('shuffle');
 }
 function newRound(){
  token++;queue=null;closeSheet();
@@ -5006,7 +5033,9 @@ function newRound(){
  for(let p of G.ps){p.result=null;if(p.hp>0){deal(p,G.r);setupTurn(p)}}
  beforeFestivalHand(G);
  G.ps.forEach(p=>readTable(p,G.ps));
- paint(true);save();play([392,523,784]);
+ paint(true);save();sound('deal');
+ const special=G.ps[0].hand.find(c=>c.kind);
+ if(special)cardSound(special,.25);
 }
 
 
@@ -5062,7 +5091,7 @@ function equipBack(id){
  if(sheet!=='backs'||!BACKS[id]?.earned(records))return;
  selectedBack=id;
  const saved=store.set('festival.back',id);
- paint();play([523,659,784]);
+ paint();sound('save');
  backShelf('已换上「'+BACKS[id].name+'」'+(saved?'':' · 仅本次生效'));
 }
 function dimensionalCard(c,back,fresh,flip){
@@ -5113,21 +5142,12 @@ const wardrobe=CAST.map((_,id)=>{
  const n=Number(store.get(outfitKey(id),defaults[id]));
  return Number.isInteger(n)&&suitNames[n]?n:0;
 });
-let level=Number(store.get('level',2)),audioOn=store.get('sound',1)=='1',ctx;
+let level=Number(store.get('level',2)),audioOn=store.get('sound',1)=='1';
 if(!LEVELS[level])level=2;
 let botPace=Number(store.get('pace',1));
 if(![1,2,3].includes(botPace))botPace=1;
 let G,compact,tall,wideTable=false,sheet='',token=0,queue=null,notice,filter='全部',lastToast,libraryBack='',oldFocus;
 const app=$('app');
-function play(notes,dt=.065,wave='square'){
- if(!audioOn)return;
- try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume().catch(()=>{});
- notes.forEach((hz,i)=>{
-  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+dt*i;
-  o.frequency.value=hz;o.type=wave;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(wave==='square'?.025:.06,t+.008);
-  g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.16);
- })}catch{}
-}
 function toast(msg){clearTimeout(lastToast);$('toast').textContent=msg;$('toast').hidden=false;lastToast=setTimeout(()=>$('toast').hidden=true,1550)}
 function sizeme(){
  let {width:w,height:h}=$('view').getBoundingClientRect();
@@ -5144,8 +5164,9 @@ function sizeme(){
  if(G&&!['opening','route'].includes(G.phase))paint();
 }
 function renderSound(){
- $('mute').innerHTML=ico(audioOn?'snd':'silent');
- $('mute').setAttribute('aria-pressed',String(audioOn));
+ const on=audioOn&&!!(volumes.music||volumes.fx);
+ $('mute').innerHTML=ico(on?'snd':'silent');
+ $('mute').setAttribute('aria-pressed',String(on));
 }
 function decorate(){
  cityScene();
@@ -5371,7 +5392,514 @@ function guide(){
  let canQuit=G.phase!=='lobby'&&G.phase!=='end';
  let bottom=`<div class="actions menuKeys">${key('book','技能图鉴','','book')}${canQuit?key('pauseGame','存档回首页','jade')+key('quit','结束本局','red'):key('close','知道了','jade')}</div>`;
  const pace=`<div class="botPace">对手行动速度${[1,2,3].map(n=>`<button class="tag ${n===botPace?'on':''}" data-act="pace${n}" aria-pressed="${n===botPace}">${n} 倍</button>`).join('')}</div>`;
- sheetOpen('guide','牌局规则',pace+body+bottom,true,'book');
+ const mix=`<button class="tag mixOpen" data-act="soundPanel">${ico('snd')}音乐和音效<span>${audioOn?'调音量':'已静音'} 〉</span></button>`;
+ sheetOpen('guide','牌局规则',mix+pace+body+bottom,true,'book');
+}
+
+// Original score in D minor. Four arrangements share a 128 BPM downbeat.
+// Render the short instrumental samples once, not once per note on the audio thread.
+function createTableMusic(ac,output){
+ const beat=60/128,step=beat/4,barSeconds=beat*4,TAU=Math.PI*2;
+ const rate=24000,samples={};
+ let seed=19872;
+ function noise(){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/2147483648-1;
+ }
+ function sample(id,duration,root,render){
+  const buf=ac.createBuffer(1,Math.ceil(duration*rate),rate),data=buf.getChannelData(0);
+  const omega=TAU*440*2**((root-69)/12);
+  let prev=0;
+  for(let i=0;i<data.length;i++){
+   const t=i/rate,n=noise(),high=n-prev;
+   data[i]=render(t,t*omega,high,n)*Math.min(1,t*1600,(duration-t)*80);
+   prev=n;
+  }
+  samples[id]={buf,root};
+ }
+ const {sin,exp,tanh}=Math;
+ // Layers of a pitched shell, a short beater and band-limited noise.
+ sample('kick',.32,36,(t,x,h)=>tanh(1.7*sin(TAU*53*t+6.7*(1-exp(-t*50)))*exp(-t*13)+.26*h*exp(-t*355)));
+ sample('snare',.25,36,(t,x,h,n)=>.54*sin(TAU*181*t+2.8*(1-exp(-t*90)))*exp(-t*28)
+  +(.26*h+.42*n)*exp(-t*19)+.14*h*exp(-Math.abs(t-.023)*142));
+ sample('hat',.22,36,(t,x,h)=>h*(.46+.21*sin(t*19325)+.14*sin(t*35522))*exp(-t*26));
+ sample('rim',.11,36,(t,x,h)=>.58*sin(TAU*770*t)*exp(-t*62)+.31*sin(TAU*1744*t)*exp(-t*115)+.3*h*exp(-t*250));
+ sample('gong',1.15,36,(t,x,h,n)=>(.18*(sin(2758*t)+sin(3530*t)+sin(4933*t))+.52*h+.16*n)*exp(-4.8*t));
+ // Finger bass, a short reed stab, plucked silk strings, electric piano and mallets.
+ sample('bass',.93,38,(t,x,h)=>{
+  const y=x+.27*(1-exp(-80*t));
+  return tanh(1.45*sin(y)+.58*sin(2*y)*exp(-5*t)+.44*sin(3*y)*exp(-13*t)+.09*h*exp(-180*t))*exp(-2.45*t);
+ });
+ sample('brass',.85,65,(t,x)=>{
+  const y=x-.8*(1-exp(-122*t))+.065*sin(t*34);
+  return (sin(y)+.48*sin(2*y)+.34*sin(3*y)+.16*sin(4*y)+.12*sin(5*y))
+    *Math.min(1,t*105)*exp(-4*t)*.65;
+ });
+ sample('keys',1.7,62,(t,x)=>.66*(sin(x+.77*sin(2*x)*exp(-7*t))+.23*sin(x*1.002)
+   +.23*sin(3*x)*exp(-5*t)+.1*sin(5*x)*exp(-8*t))*exp(-2.1*t)*Math.min(1,t*180));
+ sample('pluck',1.22,74,(t,x,h)=>{
+  const y=x+.45*(1-exp(-135*t))+.055*sin(t*37);
+  return (.56*sin(y)+.23*sin(2.001*y)*exp(-3*t)+.20*sin(3.004*y)*exp(-6*t)
+   +.14*sin(4*y)*exp(-12*t)+.14*sin(6.01*y)*exp(-13*t)+.14*h*exp(-164*t))*exp(-4.5*t);
+ });
+ sample('bell',1.75,74,(t,x)=>.65*(sin(x+.82*sin(3.01*x)*exp(-12*t))
+  +.22*sin(2*x)*exp(-6*t)+.27*sin(4.01*x)*exp(-13*t))*exp(-3.4*t));
+ // A dotted eighth tap with a quiet return. Dry drums and bass stay in the centre.
+ const delay=ac.createDelay(1),send=ac.createGain(),feedback=ac.createGain();
+ delay.delayTime.value=beat*.75;send.gain.value=.22;feedback.gain.value=.23;
+ send.connect(delay);delay.connect(output);delay.connect(feedback);feedback.connect(delay);
+ const pans={};
+ function channel(pan){
+  if(!ac.createStereoPanner||!pan)return output;
+  if(!pans[pan]){
+   const p=ac.createStereoPanner();p.pan.value=pan;p.connect(output);pans[pan]=p;
+  }
+  return pans[pan];
+ }
+ function note(id,midi,t,seconds,level,pan=0,echo=false){
+  const {buf,root}=samples[id],source=ac.createBufferSource(),amp=ac.createGain();
+  source.buffer=buf;
+  const speed=2**((midi-root)/12);
+  source.playbackRate.value=speed;
+  const end=t+Math.min(buf.duration/speed,seconds),tail=Math.min(.10,(end-t)*.42);
+  amp.gain.setValueAtTime(level,t);amp.gain.setValueAtTime(level,end-tail);
+  amp.gain.linearRampToValueAtTime(0,end);
+  source.connect(amp);amp.connect(channel(pan));if(echo)amp.connect(send);
+  source.start(t);source.stop(end+.001);
+ }
+ // Root, three-note shell, and a passing tone into the next bar.
+ const chords=[
+  [38,[53,60,64],36], [34,[53,57,62],33], [31,[53,58,62],32], [33,[52,55,61],37],
+  [38,[53,60,64],42], [31,[53,59,64],33], [34,[53,57,62],34], [33,[52,55,61],37]
+ ];
+ const market=[
+  [34,[53,57,62],35],[36,[52,55,62],37],[38,[53,60,64],41],[41,[57,60,64],36],
+  [34,[53,57,62],33],[31,[53,58,62],32],[33,[52,55,62],40],[33,[52,55,61],33]
+ ];
+ // Notes use sixteenth offsets, MIDI pitch and gate length. Leave space for the answers.
+ const lanterns=[
+  [[0,62,1.5],[2,65,1.5],[4,69,3.8],[9,72,1.5],[11,69,2],[14,65,1.6]],
+  [[0,62,3.2],[4,65,1.3],[6,69,3.4],[12,72,1.5],[14,74,2]],
+  [[1,70,2],[4,67,2.8],[8,62,2],[10,65,1.7],[12,67,3.7]],
+  [[0,69,3],[4,67,2],[6,64,2.5],[11,61,1.5],[14,57,1.6]],
+  [[0,62,2.8],[4,69,2.8],[7,74,3.7],[12,76,1.5],[14,77,1.5]],
+  [[0,76,1.5],[2,74,1.4],[4,71,2.3],[9,69,2],[12,67,3]],
+  [[0,65,3],[4,69,1.5],[6,74,3.7],[12,72,1],[13,70,2]],
+  [[0,69,2.8],[4,64,1.7],[6,61,4.6],[12,57,2]]
+ ];
+ const chase=[
+  [[0,74,1],[2,74,1.1],[3,77,1.2],[6,81,2],[10,79,1],[11,77,1.4],[14,74,1]],
+  [[0,70,1],[2,70,1],[4,74,2],[7,77,1.3],[10,81,2.1],[13,77,1.4],[15,74,1]],
+  [[0,70,2],[3,67,1],[4,70,1],[6,74,1.6],[9,77,1.4],[11,74,1.5],[14,67,1]],
+  [[0,69,1.7],[3,73,1],[4,76,1],[6,79,1.7],[8,81,2.5],[12,79,1],[13,76,1],[14,73,1]]
+ ];
+ const hook=[
+  [[0,69,2.3],[3,72,1],[4,74,3],[8,77,1.6],[10,76,1],[11,74,2.1],[14,69,1.5]],
+  [[1,65,2],[4,69,1.4],[6,72,3],[11,69,1],[12,65,2],[15,62,1]],
+  [[0,67,1.7],[2,70,1.6],[4,74,2.8],[9,77,1.5],[11,74,1.8],[14,70,2]],
+  [[0,69,3],[5,67,1],[6,64,1.5],[8,61,2.7],[13,64,1],[14,67,1],[15,69,1]],
+  [[0,74,3],[6,69,1.4],[8,72,2.2],[11,74,1.5],[13,76,1],[14,77,1.9]],
+  [[0,76,2.7],[4,74,1],[6,71,3.3],[11,67,1],[12,69,2.4]],
+  [[0,65,1.2],[2,69,1.1],[3,70,1.2],[5,72,2.6],[9,74,1.5],[11,77,1.3],[12,81,3]],
+  [[0,79,1.4],[2,76,2],[5,73,1.2],[6,69,3],[12,64,1.7],[14,61,1.9]]
+ ];
+ const stroll=[
+  [[0,74,4],[6,69,2],[9,65,3],[14,69,1.8]],
+  [[0,72,2],[3,74,1.4],[5,76,3.4],[12,67,3.3]],
+  [[2,69,2.5],[5,72,1.4],[7,74,4.7]],
+  [[0,72,3],[6,69,1.8],[8,65,3],[14,64,1.8]],
+  [[0,65,2.8],[4,69,1.7],[6,74,4],[12,77,2]],
+  [[2,74,2.1],[5,70,1.1],[7,67,3.6],[13,65,1.5]],
+  [[0,64,2],[3,67,3],[9,69,1.4],[11,74,3.5]],
+  [[0,73,3.5],[6,69,2.6],[11,67,1.6],[13,64,2.5]]
+ ];
+ function bar(index,scene,at){
+  const rush=scene==='rush',shop=scene==='market',menu=scene==='menu',soft=shop||menu;
+  const i=index%8,section=Math.floor(index/8)%4,fill=i%4===3;
+  const [bass,chord,walk]=(shop?market:chords)[i];
+  const time=n=>at+n*step+(n%2===1?(shop?.024:.011):0);
+  const hit=(id,pos,v,len=.3,pitch=36,pan=0)=>note(id,pitch,time(pos),len,v,pan);
+  const down=soft?.29:.44;
+  const kicks=shop?[0,7,10]:menu?[0,6,10]:rush?[0,4,8,12]:i%2?[0,3,7,10,14]:[0,6,8,11];
+  for(const n of kicks)hit('kick',n,down*(n%4?.85:1));
+  for(const n of shop?[8]:[4,12]){
+   hit(soft?'rim':'snare',n,soft?.20:.31);
+   if(rush)hit('rim',n+.12,.13,.07,33,-.18);
+  }
+  for(let n=0;n<16;n++){
+   if(n%2&&(!rush||n%4===1)&&!(fill&&n>=13))continue;
+   const open=!soft&&n%8===6;
+   hit('hat',n,(n%2?.036:n%4?.105:.061)*(shop?.65:1),open?.14:.048,n%4?36:34,n%4?.24:-.24);
+  }
+  if(!soft){
+   hit('snare',3,.076,.08,34,-.18);hit('snare',10,.056,.09,39,.18);
+   if(fill)for(const n of [13,14,15])hit('snare',n,(n-11)*.054,.103,38-(n-13)*2);
+   if(!i)hit('gong',0,.127,.66,33,.25);
+  }
+  const riff=shop?[[0,0,4],[6,7,1.4],[9,12,2.7],[14,null,1.7]]:
+   rush?[[0,0,1.6],[2,12,1.5],[4,0,1.6],[6,7,1.8],[8,0,1.6],[10,12,1.7],[12,0,1.6],[14,null,1.7]]:
+   [[0,0,2.8],[3,12,1.2],[6,7,1.7],[8,0,2.6],[11,12,1.7],[14,null,1.6]];
+  for(const [pos,interval,len] of riff){
+   if(menu&&pos===3)continue;
+   note('bass',interval===null?walk:bass+interval,time(pos),step*len,soft?.235:.31);
+  }
+  const accents=shop?[[0,5.6],[7,2.3],[11,3.6]]:menu?[[2,2.8],[8,3.8],[14,1.7]]:
+   rush?[[2,1.3],[6,1.5],[10,1.25],[14,1.6]]:[[2,1.6],[5,1.1],[9,1.5],[12,2.2]];
+  for(const [n,len] of accents)chord.forEach((pitch,j)=>{
+   note(soft||section===2?'keys':'brass',pitch,time(n)+.007*j,step*len,soft?.128:.097,j===0?-.28:.18);
+  });
+  // A thinner middle eight, then a high answer on the repeat.
+  const notes=menu?lanterns[i]:shop?stroll[i]:rush&&i<4?chase[i]:hook[i],solo=section===2&&!rush;
+  for(const [n,pitch,len] of notes){
+   if((solo||menu&&i%2)&&n>=7)continue;
+   const inst=shop?'bell':menu||solo?'pluck':rush?'brass':section===1?'keys':'pluck';
+   note(inst,pitch,time(n),step*(len+.56),rush?.198:.222,-.09,true);
+   if(rush&&n%4===0)note('pluck',pitch+12,time(n),step*1.8,.115,.22,true);
+  }
+  if(rush||solo||i%2||section===3){
+   const pattern=rush?[0,1,2,1,2,1,0,1]:[0,2,1,2];
+   pattern.forEach((j,n)=>{
+    const pos=(rush?0:8)+2*n;
+    note(shop?'keys':'bell',chord[j]+(soft?12:24),time(pos),step*1.8,rush?.097:.079,n%2?.33:-.33,true);
+   });
+  }
+ }
+ return {barSeconds,bar};
+}
+
+// Render each small one-shot once. Even a whole deck riffle takes one voice.
+function createTableFX(ac, output){
+ const rate=24000, clips=new Map(), tau=Math.PI*2, stepTime=60/128/4;
+ const D=293.665, F=349.228, G=391.995, A=440, C=523.251;
+ let variation=42;
+ function render(name){
+  const pcm=new Float32Array(rate*1.6);
+  let seed=1337, length=0, peak=.31, room=.045;
+  // A struck mode with a pitch transient, or air through a moving passband.
+  // The noise generator is private so listening never changes a deal.
+  function layer(t,f,d,v,to=f,rise=.0007,noise=false){
+   const start=Math.round(t*rate), n=Math.round(d*rate), attack=rise*rate;
+   const decay=Math.exp(-5.8/(n-attack)), glide=Math.exp(-6/n);
+   let phase=0, env=1, low=0, high=0;
+   let step=noise?1-Math.exp(-tau*f/rate):tau*f/rate;
+   const end=noise?1-Math.exp(-tau*to/rate):tau*to/rate;
+   length=Math.max(length,start+n);
+   for(let i=0;i<n;i++){
+    let sample;
+    if(noise){
+     seed=(Math.imul(1664525,seed)+1013904223)|0;
+     low+=step*(seed/2147483648-low);
+     high+=step*.29*(low-high);
+     sample=low-high;
+     step+=(end-step)/(n-i);
+    }else{
+     phase+=step;
+     sample=Math.sin(phase);
+     step=end+(step-end)*glide;
+    }
+    pcm[start+i]+=v*sample*(i<attack?i/attack:env);
+    if(i>=attack)env*=decay;
+   }
+  }
+  const air=(t,f,to,d,v,attack=.002)=>layer(t,f,d,v,to,attack,true);
+  function knock(t,f,v){
+   air(t,4400,900,.024,v*.62);
+   layer(t,f*1.25,.082,v,f);
+   layer(t,f*2.61,.041,v*.46);
+   layer(t+.002,f*4.17,.019,v*.24);
+  }
+  function paper(t,v,s=1){
+   air(t,1400,7300,.086,v,.026);
+   air(t+.031,6200,950,.066,v*.7,.011);
+   layer(t+.038,840*s,.024,v*.22,320*s);
+   knock(t+.057,346*s,v*.38);
+   air(t+.071,5200,2300,.026,v*.36);
+  }
+  function bell(t,f,v,d=.4){
+   layer(t,f*1.012,d,v,f,.004);
+   layer(t,f*2.008,d*.46,v*.39);
+   layer(t,f*3.94,d*.17,v*.15);
+   layer(t+.012,f*.995,d*.8,v*.28,f*.995,.009);
+  }
+  function coins(t,v){
+   knock(t,815,v*.52);
+   layer(t,1760,.29,v);
+   layer(t,2622,.2,v*.52);
+   layer(t,4196,.077,v*.28);
+   layer(t+.067,1765,.19,v*.45);
+   air(t+.067,6200,1800,.032,v*.45);
+  }
+  function drum(t,v){
+   air(t,3400,540,.1,v*.7);
+   layer(t,232,.3,v,78);
+   layer(t,382,.159,v*.45,146);
+  }
+  switch(name){
+   case 'click': knock(0,916,1); peak=.23; break;
+   case 'back': knock(0,620,1); knock(.038,395,.6); peak=.22; break;
+   case 'card': case 'botCard':
+    paper(0,1,name==='card'?1:.82); peak=name==='card' ? .34 : .21; break;
+   case 'shuffle':
+    air(0,1200,6400,.31,.65,.14);
+    for(let i=0;i<16;i++){
+     const t=i*.011+i*i*.00046;
+     air(t,5100,1200,.027,.7);
+     layer(t,1150-i*37,.022,.32,420-i*12);
+    }
+    knock(.305,290,.8); knock(.33,390,.4); peak=.35; break;
+   case 'deal':
+    for(let i=0;i<4;i++)paper(i*.067,1-i*.07,1.07-i*.065);
+    peak=.36; break;
+   case 'stand': case 'botStand':
+    knock(0,253,1); knock(.047,332,.42); peak=name==='stand' ? .35 : .21; break;
+   case 'bust': case 'botBust':
+    air(0,6100,400,.19,1.1,.008); drum(.024,1.4);
+    layer(.035,D*2,.25,.55,D/2); knock(.116,204,.45);
+    peak=name==='bust' ? .43 : .26; break;
+   case 'coin': coins(0,1); peak=.25; break;
+   case 'buy':
+    coins(0,1); coins(.071,.77); bell(.128,2*A,.85,.29);
+    bell(.205,4*D,.91,.36); break;
+   case 'mahjong':
+    air(0,2900,800,.072,.58,.016);
+    for(const [t,f,v] of [[.027,938,1],[.077,1260,.89],[.095,1107,.37]]){
+     knock(t,f,v); layer(t,f*1.68,.105,v*.56); layer(t,f*.56,.074,v*.31);
+    }
+    break;
+   case 'domino':
+    knock(0,365,1); knock(.089,254,1.22); knock(.113,423,.44);
+    layer(.089,198,.136,.51,145); break;
+   case 'tarot':
+    air(0,600,5200,.37,.6,.142);
+    layer(0,A,.42,.42,2*A,.15);
+    bell(.073,C,.7,.58); bell(.156,2*D,.82,.72); bell(.23,2*A,.52,.58);
+    room=.23; break;
+   case 'skill':
+    air(0,680,4300,.176,1,.049); layer(0,D,.142,.61,2*D);
+    bell(.052,2*G,.84,.27); bell(.107,2*A,1,.32); break;
+   case 'sneak':
+    air(0,4100,580,.35,.9,.067); drum(0,.65); drum(.128,.43);
+    layer(.02,168,.33,.32,410,.069); break;
+   case 'suspect':
+    knock(0,561,1); knock(.108,712,.8);
+    layer(0,A,.105,.5); layer(.108,2*A,.21,.53); break;
+   case 'caught':
+    knock(0,512,1); air(0,6900,490,.225,1.2);
+    layer(.007,2*F,.172,.74,D); drum(.114,1.21);
+    layer(.114,D,.28,.81,A/2); peak=.39; break;
+   case 'success':
+    paper(0,.64); bell(.027,2*D,.83,.25); bell(.108,2*A,.91); break;
+   case 'perfect':
+    drum(0,1); air(.014,2000,6500,.217,.95,.049);
+    bell(0,2*D,1,.39); bell(.057,2*A,.79,.45); bell(.124,4*D,.86,.61);
+    room=.17; peak=.42; break;
+   case 'lose':
+    knock(0,273,.77); bell(0,A,.67,.19); bell(stepTime,F,.69,.21);
+    bell(2*stepTime,D,.82,.46); layer(2*stepTime,D/2,.46,.57); peak=.28; break;
+   case 'win': case 'clear': {
+    const final=name==='clear';
+    const run=final?[A,2*D,2*F,2*G,2*A,2*C,4*D]:[D,F,A,2*D];
+    drum(0,.95);
+    run.forEach((f,i)=>{
+     const t=[0,1,2,3.5,4.5,5.5,7][i]*stepTime, last=i===run.length-1;
+     bell(t,f,last ? 1 : .82,last ? .65 : .32);
+     if(last){
+      bell(t,A,.66,.58); layer(t,.5*D,.55,.69);
+      air(t,5400,750,.4,.6); drum(t,.61);
+     }
+    });
+    room=.16; peak=final ? .45 : .4; break;
+   }
+   case 'lantern':
+    air(0,750,4400,.247,.56,.069);
+    bell(0,2*G,.67); bell(.081,2*A,.75); bell(.185,4*D,.78,.54);
+    room=.19; break;
+   case 'pledge':
+    drum(0,.92); knock(.05,402,.62); bell(.074,D,.8); bell(.196,2*D,.83,.48);
+    peak=.37; break;
+   case 'save': case 'load':
+    knock(0,456,.72);
+    bell(.012,name==='save'?2*A:2*D,1,.19);
+    bell(.079,name==='save'?2*D:2*A,.85,.28); peak=.26; break;
+   default: return;
+  }
+  // Two quiet early reflections give the short, dry attacks a shared space.
+  length=Math.min(pcm.length,length+Math.round(.09*rate));
+  let max=0;
+  for(let i=length-1;i>=0;i--){
+   if(i>=619)pcm[i]+=room*pcm[i-619];
+   if(i>=1499)pcm[i]+=room*.58*pcm[i-1499];
+   max=Math.max(max,Math.abs(pcm[i]));
+  }
+  const buffer=ac.createBuffer(1,length,rate), channel=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)channel[i]=pcm[i]*peak/max;
+  clips.set(name,buffer);
+  return buffer;
+ }
+ return function effect(name,at=ac.currentTime){
+  const buffer=clips.get(name)||render(name);
+  if(!buffer)return;
+  const source=ac.createBufferSource();
+  source.buffer=buffer;
+  if(/^(click|back|card|botCard|deal|shuffle|stand|botStand|mahjong|domino)$/.test(name)){
+   variation=(variation*16807)%2147483647;
+   source.playbackRate.value=.964+.072*variation/2147483647;
+  }
+  source.connect(output);
+  source.start(at);
+  source.stop(at+buffer.duration/source.playbackRate.value);
+ };
+}
+
+// One audio graph for the page. All musical timing uses the audio clock.
+const tracks={menu:'花灯初上',table:'王牌出手',rush:'最后一搏',market:'夜市漫游'};
+function readVolume(key,fallback){
+ const n=Number(store.get(key,fallback));
+ return Number.isInteger(n)&&n>=0&&n<=100?n:fallback;
+}
+const volumes={music:readVolume('musicVolume',60),fx:readVolume('fxVolume',80)};
+let trackMode=store.get('track','auto');
+if(!Object.hasOwn(tracks,trackMode))trackMode='auto';
+function currentTrack(){
+ if(trackMode!=='auto')return trackMode;
+ if(['lobby','opening','route'].includes(G.phase))return 'menu';
+ if(['build','draft'].includes(G.phase))return 'market';
+ if(G.festival?.stage===2||G.ps[0].hp<=3||G.r>=10||G.ps[0].pledged||
+    ['watch','timing','rescue','two'].includes(G.phase))return 'rush';
+ return 'table';
+}
+const soundtrack=(()=>{
+ let ac,music,fx,musicGain,fxGain,duck,alarm,next=0;
+ const bars={menu:0,table:0,rush:0,market:0};
+ let background=false;
+ function mix(){
+  if(!ac)return;
+  const t=ac.currentTime;
+  musicGain.gain.setTargetAtTime(audioOn?volumes.music*.0096:0,t,.018);
+  fxGain.gain.setTargetAtTime(audioOn?volumes.fx*.00875:0,t,.012);
+ }
+ function schedule(){
+  clearTimeout(alarm);alarm=null;
+  if(!ac||background||!audioOn||!volumes.music||ac.state!=='running')return;
+  try{
+   if(!music)music=createTableMusic(ac,musicGain);
+   const now=ac.currentTime;
+   if(next<=now)next=now+.035;
+   if(next<=now+.21){
+    const track=currentTrack();
+    // Return from a short interruption on the next bar, not the opening riff.
+    music.bar(bars[track]++%32,track,next);
+    next+=music.barSeconds;
+   }
+   alarm=setTimeout(schedule,Math.max(45,(next-ac.currentTime-.17)*1000));
+  }catch(err){console.warn('Music unavailable',err)}
+ }
+ function activate(){
+  if(background||!audioOn||(!volumes.fx&&!volumes.music))return;
+  try{
+   if(!ac){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    ac=new Audio();
+    const limiter=ac.createDynamicsCompressor();
+    limiter.threshold.value=-10;limiter.knee.value=10;limiter.ratio.value=5;
+    limiter.attack.value=.005;limiter.release.value=.14;limiter.connect(ac.destination);
+    musicGain=ac.createGain();duck=ac.createGain();fxGain=ac.createGain();
+    musicGain.gain.value=fxGain.gain.value=0;
+    musicGain.connect(duck);duck.connect(limiter);fxGain.connect(limiter);
+    fx=createTableFX(ac,fxGain);
+    ac.onstatechange=schedule;
+    mix();
+   }
+   if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().catch(()=>{});
+   if(!alarm&&volumes.music)alarm=setTimeout(schedule,20);
+  }catch(err){console.warn('Audio unavailable',err)}
+ }
+ function refresh(){
+  if(!ac&&!audioOn)return;
+  activate();mix();schedule();
+ }
+ function cue(name,delay=0){
+  if(!fx||!audioOn||!volumes.fx||background)return;
+  try{
+   const at=ac.currentTime+delay;
+   // Leave room for the timing cue and the result without restarting the score.
+   if(['sneak','perfect','caught','suspect','win','clear','lose','lantern','bust'].includes(name)){
+    const g=duck.gain;
+    g.cancelScheduledValues(at);
+    g.setTargetAtTime(name==='sneak'?.40:.57,at,.022);
+    g.setTargetAtTime(1,at+(name==='sneak'?1.50:name==='clear'?.87:.34),.14);
+   }
+   fx(name,at);
+  }catch(err){console.warn('Sound unavailable',err)}
+ }
+ function pause(hidden){
+  background=hidden;
+  if(!ac)return;
+  if(hidden){clearTimeout(alarm);alarm=null;ac.suspend().catch(()=>{})}
+  else activate();
+ }
+ return {activate,refresh,cue,pause};
+})();
+let soundCount=0;
+function sound(name,delay){soundCount++;soundtrack.cue(name,delay)}
+function cardSound(card,delay){
+ sound(['mahjong','domino','tarot'].includes(card?.kind)?card.kind:'card',delay);
+}
+function soundPanel(){
+ const slider=(k,label)=>`<label class="mixLevel"><span>${label}</span>
+  <input type="range" min="0" max="100" step="5" data-mix="${k}" value="${volumes[k]}" aria-label="${label}音量" style="--vol:${volumes[k]}%">
+  <output>${volumes[k]}%</output></label>`;
+ const choices=Object.keys(tracks).map((id,i)=>`<button class="tag ${trackMode===id?'on':''}" data-act="track-${id}" aria-pressed="${trackMode===id}"><small>0${i+1}</small> ${tracks[id]}</button>`).join('');
+ const off=!audioOn||!volumes.music;
+ sheetOpen('audio','音乐和音效',`<div class="scroll soundPanel">
+  <div class="mixDeck">
+   <div class="trackTitle"><span>${off?'音乐已关闭':trackMode==='auto'?'跟随牌局':'单曲循环'}</span><b>${tracks[currentTrack()]}</b></div>
+   <div aria-hidden="true" class="mixMeter ${off?'off':''}">${[4,7,5,8,6,3,6,4,2].map((h,i)=>`<i style="--h:${h};--i:${i}"></i>`).join('')}</div>
+  </div>
+  <div class="mixControls">${slider('music','音乐')}${slider('fx','音效')}</div>
+  <button class="tag mixAuto ${trackMode==='auto'?'on':''}" aria-pressed="${trackMode==='auto'}" data-act="track-auto">自动换曲 · 跟随牌局</button>
+  <div class="mixTracks">${choices}</div>
+  <div class="sub">点曲名就能单曲循环。换曲会等这小节放完。</div>
+ </div>
+ <div class="actions">${key('mute',audioOn?'全部静音':'恢复声音','',audioOn?'snd':'silent')}${key('close','返回菜单','jade')}</div>`,true,'snd');
+}
+function audioAction(k){
+ if(k==='mute'){
+  audioOn=!audioOn||(!volumes.fx&&!volumes.music);store.set('sound',+audioOn);
+  if(audioOn&&!volumes.music&&!volumes.fx){
+   volumes.music=60;volumes.fx=80;store.set('musicVolume',60);store.set('fxVolume',80);
+  }
+  renderSound();soundtrack.refresh();sound('click');
+  if(sheet==='audio')soundPanel();
+  else toast((audioOn?'声音已开':'已静音')+' · 点「？」调音乐和音效');
+  return true;
+ }
+ if(k==='soundPanel'&&sheet==='guide'){soundPanel();return true}
+ if(sheet!=='audio'||!k.startsWith('track-'))return false;
+ const id=k.slice(6);
+ if(id!=='auto'&&!Object.hasOwn(tracks,id))return true;
+ trackMode=id;store.set('track',id);
+ if(!volumes.music){volumes.music=60;store.set('musicVolume',60)}
+ audioOn=true;store.set('sound',1);renderSound();soundtrack.refresh();
+ sound('click');soundPanel();return true;
+}
+function changeLevel(e){
+ const slider=e.target,k=slider.dataset?.mix;
+ if(sheet!=='audio'||(k!=='music'&&k!=='fx'))return;
+ const n=slider.valueAsNumber;
+ if(!Number.isFinite(n)||n<0||n>100)return;
+ volumes[k]=n;store.set(k+'Volume',n);
+ const enabled=!!(volumes.music||volumes.fx);
+ if(enabled!==audioOn){
+  audioOn=enabled;store.set('sound',+audioOn);
+  const button=$('modal').querySelector('[data-act="mute"]');
+  button.innerHTML=audioOn?ico('snd')+'全部静音':ico('silent')+'恢复声音';
+ }
+ slider.style.setProperty('--vol',n+'%');slider.nextElementSibling.textContent=n+'%';
+ $('modal').querySelector('.mixMeter').classList.toggle('off',!audioOn||!volumes.music);
+ $('modal').querySelector('.trackTitle span').textContent=!audioOn||!volumes.music?'音乐已关闭':trackMode==='auto'?'跟随牌局':'单曲循环';
+ renderSound();soundtrack.refresh();
 }
 
 // The recommendation and the odds use only this seat's permanent cards.
@@ -5510,7 +6038,7 @@ function starterAction(k){
    if(k==='redeal')redeal();
    else if(k==='keepDeal')d.slot=JSON.parse(JSON.stringify(captureDeal()));
    else restoreDeal();
-   save();opening();play(k==='keepDeal'?[784,988]:[392,587],.045);
+   save();opening();sound(k==='keepDeal'?'save':k==='loadDeal'?'load':'shuffle');
    return true;
  }
  if(k==='first'){
@@ -6217,7 +6745,7 @@ function canPledge(game){
 function pledge(){
  if(!canPledge(G))return;
  G.festival.spent=true;G.festival.pledgedRound=G.r;G.ps[0].pledged=true;
- closeSheet();paint();save();play([659,784,988]);toast('已押灯 · 赢得两盏，落败多扣一根');
+ closeSheet();paint();save();sound('pledge');toast('已押灯 · 赢得两盏，落败多扣一根');
 }
 function settleFestival(game){
  const f=game.festival;
@@ -6422,7 +6950,7 @@ function festivalEffects(p,s){
 }
 function festivalChime(g){
  const f=g.festival;
- play(f.finish==='clear'?[523,659,784,988,1047,1319,1568]:f.last.gain===2?[659,784,988,1319]:f.last.gain?[587,740,880]:[392,294,196],.1,'triangle');
+ sound(f.finish?(f.finish==='clear'?'clear':'lose'):f.last.gain===2?'win':f.last.gain?'lantern':'lose');
  if(!f.last.gain||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const el=document.createElement('div');el.className='lanternWin';
  el.innerHTML=Array.from({length:f.finish==='clear'?9:f.last.gain},(_,i)=>`<span style="--n:${i};--x:${i%2?1:-1}">${festivalIcon('lantern')}</span>`).join('');
@@ -6604,10 +7132,12 @@ function human(action){
  if(action==='hit'&&!me.deck.length||!['hit','stand'].includes(action)&&!canFire(me,action))return;
  closeSheet();
  act(me,G.ps,action);
+ if(action==='hit')cardSound(me.hand.at(-1));
+ else sound(action==='stand'?'stand':'skill');
+ if(me.state==='bust')sound('bust',.11);
  if(action==='hit'&&me.state==='bust'&&sneakOK(me,'ghost')){
   G.phase='rescue';G.say='可发动鬼手';paint();save();ghostChoice();return
  }
- play(me.state==='bust'?[220,147,98]:action==='stand'?[330,440]:action==='hit'?[450,630]:[520,660,1040]);
  if(me.used===action&&me.state==='go'){
   G.say='发动 '+lookup[action].name;
   G.ps.forEach(p=>drawSeat(p));footer();save();return;
@@ -6632,7 +7162,8 @@ function nextBot(){
   G.phase=G.out.ended?'end':'round';G.active=-1;
   logRound(G);
   paint(false,true);shower();save();
-  if(G.festival)festivalChime(G);else play(me.result.won?[523,659,784,1047]:[392,294,196],.12);
+  if(G.festival)festivalChime(G);
+  else sound(G.out.ended?(G.out.champions.includes(0)?'clear':'lose'):me.result.won?'win':'lose');
   if(G.phase==='end')later(()=>{if(!G.checked)settleSheet()},1750);return;
  }
  let prev=G.active;G.active=next.seat;
@@ -6654,7 +7185,7 @@ function nextBot(){
  if(prev>0)drawSeat(G.ps[prev]);
  drawSeat(next,actNow==='hit'?next.hand.length-1:-1);
  if(next.fog)drawSeat(me);
- play(next.state==='bust'?[140,110]:actNow==='hit'?[294,370]:[262],.04,'triangle');footer();save();
+ sound(next.state==='bust'?'botBust':actNow==='hit'?'botCard':'botStand');footer();save();
  later(nextBot,me.state==='go'?330:380);
 }
 function escapePanel(){
@@ -6665,8 +7196,7 @@ function escapePanel(){
  closeSheet();
 }
 function handle(k){
- if(k==='mute'){audioOn=!audioOn;store.set('sound',+audioOn);renderSound();play([392,524]);return}
- if(!['start','stand','hit','next'].includes(k))play([455],.05,'triangle');
+ if(audioAction(k))return;
  if(lobbyAction(k)||lessonAction(k)||handleWork(k))return;
  if(k==='backs'&&['records','inspect'].includes(sheet)){backShelf();return}
  if(k.startsWith('back-')){equipBack(+k.slice(5));return}
@@ -6696,10 +7226,19 @@ function handle(k){
 }
 app.addEventListener('click',e=>{
  if(performance.now()<inputBlock)return;
+ // The dimmed backdrop absorbs taps. Only buttons and explicit Back can exit a sheet.
  const b=e.target.closest('button[data-act]');
- if(b&&!b.disabled&&(!sheet||b.closest('#modal')))handle(b.dataset.act);
- else if(e.target===$('veil')&&sheet)escapePanel();
+ if(!b||b.disabled||(sheet&&!b.closest('#modal')))return;
+ const k=b.dataset.act,before=soundCount;
+ if(k!=='mute')soundtrack.activate();
+ handle(k);
+ if(before===soundCount)sound(['close','pauseGame','tableHome'].includes(k)?'back':'click');
 });
+app.addEventListener('input',changeLevel);
+app.addEventListener('change',e=>{if(e.target.dataset?.mix==='fx')sound('coin')});
+document.addEventListener('visibilitychange',()=>soundtrack.pause(document.hidden));
+window.addEventListener('pagehide',()=>soundtrack.pause(true));
+window.addEventListener('pageshow',()=>soundtrack.pause(document.hidden));
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  e.preventDefault();
