@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN" data-type="software"><head>
 <meta charset="utf-8"><title>萝卜牌局 21 · 灯市闯关</title>
-<meta name="description" content="一场三桌九轮的像素风 21 点冒险。押灯、抓千、收集宝物，从黄昏集一路打到望月台。">
+<meta name="description" content="三桌九轮的像素风 21 点。押灯、抓千、攒宝物，从黄昏集一路打到望月台。">
 <meta name="site-kind" content="gaming">
 <meta name="page-type" content="software">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2100,9 +2100,9 @@ function validTile(c){
 }
 function tableWind(round=1){return ((round||1)-1)%4+1}
 function tileHint(c){
- if(c.mj!=='honor')return '能改成'+tileNeighbours(c).map(r=>tileName({...c,r})).join('或')+'。凑出对子、刻子或顺子后，'+TILE_TYPES[tileFamily(c)].reward+'。';
- if(c.r<=4)return '每轮换个风向。和本轮场风一样就加 5 威力、1 护盾。能往前或往后转一格。';
- return (c.r===5?'加 4 威力。':c.r===6?'结算多拿 3 金。':'上限加 3，能多摸点牌。')+'可以换成'+HONOR_NAMES.slice(4).filter(name=>name!==tileName(c)).join('或')+'。';
+ if(c.mj!=='honor')return '能改成'+tileNeighbours(c).map(r=>tileName({...c,r})).join('或')+'。在手里凑成对子、刻子或顺子后，'+TILE_TYPES[tileFamily(c)].reward+'。';
+ if(c.r<=4)return '每轮换个风向，手里拿着且跟这轮场风一样就加 5 威力、1 护盾。能往前或往后转一格。';
+ return (c.r===5?'手里有它加 4 威力。':c.r===6?'手里有它结算多拿 3 金。':'手里有它上限加 3，能多摸点牌。')+'能换成'+HONOR_NAMES.slice(4).filter(name=>name!==tileName(c)).join('或')+'。';
 }
 function tileNeighbours(c){
  if(c.mj!=='honor')return [c.r-1,c.r+1].filter(r=>r>=1&&r<=9);
@@ -2189,50 +2189,50 @@ function major(name,s,r,flip,upText,up,downText,down){
    desc:`正位 ${r} 点，${upText}逆位 ${flip} 点，${downText}`};
 }
 const ARCANA={
- fool:major('愚者',0,1,10,'手里只有两张时，威力 +3。',h=>h.length===2?{power:3}:{},
+ fool:major('愚者',0,1,10,'手里只有两张牌时，威力 +3。',h=>h.length===2?{power:3}:{},
    '威力 +6。',{power:6}),
  magician:major('魔术师',3,2,7,'手里每张附魔牌加 2 威力，最多加 6。',h=>({power:Math.min(6,2*h.filter(c=>c.e).length)}),
-   '每种异牌加 3 威力。',h=>({power:3*new Set(h.filter(c=>c.kind).map(c=>c.kind)).size})),
- priestess:major('女祭司',0,3,2,'黑牌过半就加 4 威力。',h=>h.filter(c=>c.s%2===0).length*2>h.length?{power:4}:{},
+   '手里每种异牌加 3 威力。',h=>({power:3*new Set(h.filter(c=>c.kind).map(c=>c.kind)).size})),
+ priestess:major('女祭司',0,3,2,'手里黑牌占一半以上就加 4 威力。',h=>h.filter(c=>c.s%2===0).length*2>h.length?{power:4}:{},
    '护盾 +1，下轮威力 +3。',{shield:1,bank:3}),
- empress:major('女皇',1,4,8,'每张红牌多赚 1 金，最多 3 金。',h=>({tips:Math.min(3,h.filter(c=>c.s%2).length)}),
+ empress:major('女皇',1,4,8,'手里每张红牌多赚 1 金，最多 3 金。',h=>({tips:Math.min(3,h.filter(c=>c.s%2).length)}),
    '威力 +3，赢了回 1 根胡萝卜。',{power:3,winHeal:1}),
  emperor:major('皇帝',3,8,4,'护盾 +2。',{shield:2},
-   '手里还有 8 点或更高的牌就加 6 威力。',h=>h.some(c=>c.r>=8)?{power:6}:{}),
- hierophant:major('教皇',2,5,2,'每张普通扑克加 2 威力，最多加 6。',h=>({power:Math.min(6,2*h.filter(c=>!c.kind).length)}),
-   '有麻将就加 3 上限和 1 护盾。',h=>h.some(c=>c.kind==='mahjong')?{cap:3,shield:1}:{}),
- lovers:major('恋人',1,6,3,'有两张牌的数字相同就加 6 威力。',h=>ppPair({hand:h})?{power:6}:{},
-   '红黑牌一样多时，上限和威力各加 3。',h=>h.filter(c=>c.s%2).length*2===h.length?{cap:3,power:3}:{}),
- chariot:major('战车',0,7,4,'从第三张起每张加 2 威力，最多加 8。',h=>({power:Math.max(0,Math.min(8,(h.length-2)*2))}),
-   '至少四张牌时，上限 +5。',h=>h.length>=4?{cap:5}:{}),
- strength:major('力量',1,8,2,'威力 +2，赢了多打 1 根。',{power:2,damage:1},
-   '护盾 +1，输了但没爆就反伤 1 根。',{shield:1,thorns:1}),
- hermit:major('隐者',2,9,1,'它是手里唯一的异牌时，威力 +6。',h=>h.filter(c=>c.kind).length===1?{power:6}:{},
+   '手里还有牌阶 8 以上的牌就加 6 威力。',h=>h.some(c=>c.r>=8)?{power:6}:{}),
+ hierophant:major('教皇',2,5,2,'手里每张普通扑克加 2 威力，最多加 6。',h=>({power:Math.min(6,2*h.filter(c=>!c.kind).length)}),
+   '手里有麻将就加 3 上限和 1 护盾。',h=>h.some(c=>c.kind==='mahjong')?{cap:3,shield:1}:{}),
+ lovers:major('恋人',1,6,3,'手里有两张牌阶相同的牌就加 6 威力。',h=>ppPair({hand:h})?{power:6}:{},
+   '手里红牌黑牌一样多时，上限和威力各加 3。',h=>h.filter(c=>c.s%2).length*2===h.length?{cap:3,power:3}:{}),
+ chariot:major('战车',0,7,4,'手牌从第三张起每张加 2 威力，最多加 8。',h=>({power:Math.max(0,Math.min(8,(h.length-2)*2))}),
+   '手牌拿够四张时，上限 +5。',h=>h.length>=4?{cap:5}:{}),
+ strength:major('力量',1,8,2,'威力 +2，赢了多打对方 1 根。',{power:2,damage:1},
+   '护盾 +1，输了但没爆就反伤赢家 1 根。',{shield:1,thorns:1}),
+ hermit:major('隐者',2,9,1,'它是手里唯一一张异牌时，威力 +6。',h=>h.filter(c=>c.kind).length===1?{power:6}:{},
    '下轮威力 +5。',{bank:5}),
  wheel:major('命运之轮',3,10,5,'手里每种花色加 2 威力。',h=>({power:2*colors(h)}),
-   '至少三种花色就多赚 3 金，护盾 +1。',h=>colors(h)>=3?{tips:3,shield:1}:{}),
- justice:major('正义',0,6,4,'手牌张数为偶数时，威力 +4。',h=>h.length%2?{}:{power:4},
-   '手牌张数为奇数时，上限 +3，护盾 +1。',h=>h.length%2?{cap:3,shield:1}:{}),
+   '手里凑够三种花色就多赚 3 金，护盾 +1。',h=>colors(h)>=3?{tips:3,shield:1}:{}),
+ justice:major('正义',0,6,4,'手牌双数张时，威力 +4。',h=>h.length%2?{}:{power:4},
+   '手牌单数张时，上限 +3，护盾 +1。',h=>h.length%2?{cap:3,shield:1}:{}),
  hanged:major('倒吊人',2,3,9,'这轮威力 −2，换下轮威力 +7。',{power:-2,bank:7},
    '这轮威力 +5。',{power:5}),
- death:major('死神',0,4,8,'输了但没爆就反伤 2 根。',{thorns:2},
-   '赢了多打 1 根，自己回 1 根。',{damage:1,winHeal:1}),
- temperance:major('节制',3,5,2,'手里的牌都在 7 及以下时，威力 +5。',h=>h.every(c=>c.r<=7)?{power:5}:{},
+ death:major('死神',0,4,8,'输了但没爆就反伤赢家 2 根。',{thorns:2},
+   '赢了多打对方 1 根，自己顺便回 1 根。',{damage:1,winHeal:1}),
+ temperance:major('节制',3,5,2,'手里的牌全在 7 及以下时，威力 +5。',h=>h.every(c=>c.r<=7)?{power:5}:{},
    '上限 +2，多赚 1 金。',{cap:2,tips:1}),
  devil:major('恶魔',0,6,10,'威力 +7，这轮少赚 2 金。',{power:7,tips:-2},
    '威力 −2，这轮多赚 5 金。',{power:-2,tips:5}),
- tower:major('高塔',3,10,1,'至少三张牌时，威力 +8，上限 −2。',h=>h.length>=3?{power:8,cap:-2}:{},
+ tower:major('高塔',3,10,1,'手牌拿够三张时，威力 +8，上限 −2。',h=>h.length>=3?{power:8,cap:-2}:{},
    '下轮上限 +5。',{nextCap:5}),
  star:major('星星',3,7,1,'多赚 2 金。',{tips:2},
    '护盾 +1，下轮上限 +4。',{shield:1,nextCap:4}),
  moon:major('月亮',0,2,8,'上限 +2。',{cap:2},
-   '每张异牌加 3 威力，最多加 9。',h=>({power:Math.min(9,3*h.filter(c=>c.kind).length)})),
+   '手里每张异牌加 3 威力，最多加 9。',h=>({power:Math.min(9,3*h.filter(c=>c.kind).length)})),
  sun:major('太阳',1,9,3,'威力 +4。',{power:4},
-   '赢了多打 2 根。',{damage:2}),
- judgement:major('审判',2,7,5,'有牌九就加 5 威力和 1 护盾。',h=>h.some(c=>c.kind==='domino')?{power:5,shield:1}:{},
-   '有字牌就加 7 威力。',h=>h.some(c=>c.mj==='honor')?{power:7}:{}),
- world:major('世界',1,8,6,'三种花色加 5 威力，四色改加 10。',h=>({power:5*Math.max(0,colors(h)-2)}),
-   '同时有红牌和黑牌时，上限 +3，威力 +2。',h=>h.some(c=>c.s%2)&&h.some(c=>!(c.s%2))?{cap:3,power:2}:{})
+   '赢了多打对方 2 根。',{damage:2}),
+ judgement:major('审判',2,7,5,'手里有牌九就加 5 威力和 1 护盾。',h=>h.some(c=>c.kind==='domino')?{power:5,shield:1}:{},
+   '手里有字牌就加 7 威力。',h=>h.some(c=>c.mj==='honor')?{power:7}:{}),
+ world:major('世界',1,8,6,'手里凑齐三种花色加 5 威力，四种花色改加 10。',h=>({power:5*Math.max(0,colors(h)-2)}),
+   '手里同时有红牌和黑牌时，上限 +3，威力 +2。',h=>h.some(c=>c.s%2)&&h.some(c=>!(c.s%2))?{cap:3,power:2}:{})
 };
 const MAJORS=Object.keys(ARCANA);
 function tarotCard(arcana){
@@ -2277,7 +2277,7 @@ function liveCard(c){
 }
 function hybridDesc(c){
  if(c.kind==='mahjong')return tileHint(c);
- if(c.kind==='domino')return `不拆算 ${c.top+c.bottom} 点，手里另有 ${c.top} 或 ${c.bottom} 就多 4 威力。也可以只算一头，把另一头的威力留给下轮。`;
+ if(c.kind==='domino')return `不拆算 ${c.top+c.bottom} 点，手里另有一张牌阶 ${c.top} 或 ${c.bottom} 的牌就多 4 威力。也能这轮只算一头，把另一头的威力留给下轮。`;
  return ARCANA[c.arcana].desc;
 }
 // Every choice draws from the same 9 ordinary cards and fixed sets. No rerolls on preview.
@@ -2401,9 +2401,9 @@ function mixPicker(){
     <span>${hybridDesc(c)}</span></span></button>`;
  }).join('');
  sheetOpen('mixpick','混牌 · 选首发',`<button class="mixPlain albumLink" data-act="album">自己挑两张　麻将 34 · 牌九 10 · 塔罗 22 〉</button>
-   ${pinned?'<button class="mixPlain" data-act="unpinDeal">重发时也换掉自选的两张</button>':'<div class="sub">第一轮一定摸到首发牌。自己挑的两张，重发时会保留。</div>'}
-   <div class="scroll">${rows}<button class="mixPlain" data-act="mix-plain" aria-pressed="${!p.blend}">纯扑克 · 保留原来的 13 张牌</button>
-   <p class="sub">异牌也有数字和花色，能和扑克搭配。每轮点「异牌」可以改一张，附魔还在，下轮恢复原样。</p></div>
+   ${pinned?'<button class="mixPlain" data-act="unpinDeal">重发时也换掉自选的两张</button>':'<div class="sub">第一轮一定摸到首发牌。自己挑的两张，重发时会留着。</div>'}
+   <div class="scroll">${rows}<button class="mixPlain" data-act="mix-plain" aria-pressed="${!p.blend}">纯扑克 · 留着原来的 13 张牌</button>
+   <p class="sub">异牌也有数字和花色，能跟扑克搭配。每轮点「异牌」能改一张，附魔留着，下轮变回原样。</p></div>
    ${key('close','返回开局','jade')}`,true,'star');
 }
 function mixedNotes(cards){
@@ -2413,18 +2413,18 @@ function mixedNotes(cards){
 }
 function hybridGuide(){
  return `<h3>混牌 · 麻将、牌九和塔罗</h3>
- <p>开局点「换牌」或「加入异牌」，再点「自己挑两张」。第一张首轮必摸，第二张洗进牌堆。也可以直接用推荐的牌，或选纯扑克。混牌时，每人有 9 张扑克和 4 张异牌。夜市里还能买到更多异牌。</p>
- <p>牌角的数字叫牌阶，旁边的图案是花色。异牌的 1 点就算 1 点，附上月印才可以当 11 点。三类异牌都能和扑克搭配，还能附魔、复制、藏进袖子。手里集齐三类触发「三家会」，威力 +9、盾 +1。</p>
- <p>每轮点手牌或「异牌」能改一张牌，不占用主动技能，还能让千术少等 1 步。改牌后，按新数字和原来的附魔算点。之前临时改的点数会被替换，下轮恢复原样。</p>
+ <p>开局点「换牌」或「加入异牌」，再点「自己挑两张」。选的第一张首轮必摸，第二张洗进牌堆；也能直接用推荐的牌，或者换回纯扑克。混牌时每人有 9 张扑克和 4 张异牌，夜市里还能买到更多异牌。</p>
+ <p>牌角上的数字叫牌阶，旁边的图案是花色。异牌的 1 点只按 1 点算，不算扑克 A，附上月印才能多算成 11 点。三类异牌都能跟扑克凑组合，也能附魔、复制、藏进袖子。手里凑齐三类会触发「三家会」，威力 +9、盾 +1。</p>
+ <p>每轮点手牌或「异牌」按钮可以改一张牌，不占主动技能次数，还能让千术冷却少等 1 步。改完后按新数字和原来的附魔算点，之前临时改过的点数会被替换，下一轮恢复原样。</p>
  <h3>筒、万、条怎么凑</h3>
- <p>数字牌能往上或往下改 1 点，最小 1，最大 9。每门都能借扑克、牌九和塔罗的牌阶来凑。比如三万和扑克 4、5 能成顺子，但不能换成四筒、五条。</p>
- <p>数字相同的两张牌是对子，加 3 威力和 1 护盾。三张一样是刻子，改成加 9 威力和 2 护盾。三个连号是顺子，上限和威力各加 4。顺子可以和对子或刻子一起算，同样的奖励只给一次。</p>
- <p>凑成牌还有额外好处。筒子给下轮留 2 威力，万子多赚 2 金，条子抬高 2 点上限。每门每轮最多一次。听牌会告诉你还能摸到几张有用的牌，会爆的已经排除了。</p>
+ <p>数字牌能往上或往下改 1 点，最小 1，最大 9。每一门都能借扑克、牌九和塔罗的牌阶来凑——比如三万跟扑克 4、5 能成顺子，但不能换去搭四筒、五条。</p>
+ <p>数字相同的两张牌算对子，加 3 威力和 1 护盾；三张一样算刻子，改成加 9 威力和 2 护盾；三个连号是顺子，上限和威力各加 4。顺子能和对子或刻子一起算，同样的奖励只给一次。</p>
+ <p>凑成组合还有额外奖励：筒子给下轮留 2 威力，万子多赚 2 金，条子抬高 2 点上限，每门每轮最多一次。听牌提示会算出还能摸到几张有用的牌，会摸爆的已经排除了。</p>
  <h3>东南西北，中发白</h3>
- <p>字牌从东风到白板依次算 1 至 7 点。只有相同的字能凑麻将对子或刻子，不能凑顺子。场风从东开始，每轮按东、南、西、北换一次。拿到当轮的风加 5 威力和 1 护盾。风牌可顺着或倒着转一格。</p>
- <p>红中加 4 威力，发财多赚 3 金，白板加 3 上限，三张能互换。相同的字只算一次本身的好处。凑齐中发白或四种风，各加 12 威力。</p>
- <h3>牌九 · 两头怎么选</h3><p>看上面和下面各有几点。比如上 2 下 5，不拆就算 7 点。手里另有一张 2 或 5，还能多加 4 威力。怕爆牌就拆开，留 2 点，下轮多 5 威力。也可以留 5 点，下轮多 2 威力。拆了就没那 4 威力了。最后一轮存的威力用不上。去「异牌图鉴」可以试拆。</p>
- <h3>塔罗 · 正着用，还是翻过来</h3><p>22 张大阿尔卡纳，摸到时都是正位。翻成逆位会换点数，也会换效果。点手牌可以先看翻面后的结果。下轮生效的奖励只看结算时还在手里的牌。</p>`;
+ <p>字牌从东风到白板依次算 1 到 7 点。只有相同的字能凑对子或刻子，不能凑顺子。场风从东开始，每轮按东、南、西、北换一次，手里拿到当轮的风牌加 5 威力和 1 护盾。风牌可以往前或往后转一格。</p>
+ <p>手里有红中加 4 威力，发财多赚 3 金，白板加 3 上限，三张可以互相换，相同的字只算一次本身的好处。手里集齐中发白或四种风，各加 12 威力。</p>
+ <h3>牌九 · 两头怎么选</h3><p>看上面和下面各有几点。比如上 2 下 5，不拆就算 7 点；手里另有一张 2 或 5，还能多加 4 威力。怕爆牌就拆开，留 2 点给这轮，下轮多 5 威力；或者留 5 点，下轮多 2 威力。拆开后那 4 点威力就没了，最后一轮存下的威力也用不上。去「异牌图鉴」可以试拆。</p>
+ <h3>塔罗 · 正着用还是翻过来</h3><p>一共 22 张大阿尔卡纳，摸到时都是正位，翻成逆位会换点数和效果。点手牌能先预览翻面后的结果。下轮生效的奖励只看结算时还留在手里的牌。</p>`;
 }
 function shiftButton(p,live){
  const count=p.hand.filter(c=>c.kind).length;
@@ -2443,12 +2443,12 @@ function waitHint(p,hand){
  const w=tileWaits(p,hand);
  if(!w)return '';
  const head=w.known?'已知下一张':`听牌 ${w.hits}/${w.total} 张`;
- return `<small class="tileWait">${head} · ${w.hits?w.need.join('　'):'下一张无法安全成新牌型'}</small>`;
+ return `<small class="tileWait">${head} · ${w.hits?w.need.join('　'):'下一张没法安全凑出新牌型'}</small>`;
 }
 function mixRulesFor(c){
- if(c.kind==='mahjong')return c.mj==='honor'?tileHint(c):'借同门牌或扑克凑对子、刻子、顺子，'+TILE_TYPES[tileFamily(c)].reward+'。';
- if(c.kind==='domino')return c.side?'留下的一头算点数，另一头给下轮加威力。':
-   `不拆算 ${c.top+c.bottom} 点。手里另有一张 ${c.top} 或 ${c.bottom} 就多 4 威力。拆开只算一头，另一头给下轮加威力，就拿不到这 4 威力了。`;
+ if(c.kind==='mahjong')return c.mj==='honor'?tileHint(c):'在手里借同门牌或扑克凑对子、刻子、顺子，'+TILE_TYPES[tileFamily(c)].reward+'。';
+ if(c.kind==='domino')return c.side?'留下的一头算点数，另一头存成下轮威力。':
+   `不拆算 ${c.top+c.bottom} 点。手里另有一张 ${c.top} 或 ${c.bottom} 就多 4 威力。拆开只算一头，另一头存成下轮威力，也就拿不到这 4 威力了。`;
  return hybridDesc(c);
 }
 function shiftSheet(){
@@ -2465,10 +2465,10 @@ function shiftSheet(){
    }).join('');
    return `<div class="mixUnit"><div>${mini(c)}<section><b>${c.kind==='tarot'?SUIT[c.s]+tileNameForBook(c)+(c.alt?'逆位':''):printCard(c)} · ${c.v} 点${c.ace?' 可加 10':''}</b><p>${mixRulesFor(c)}</p></section></div>${buttons}</div>`;
  }).join('');
- const wind=p.hand.some(c=>c.mj==='honor')?'本轮场风是'+HONOR_NAMES[tableWind(p.round)-1]+'。':'';
+ const wind=p.hand.some(c=>c.mj==='honor')?'这轮场风是'+HONOR_NAMES[tableWind(p.round)-1]+'。':'';
  const current=`<div class="nowMix"><b>当前 ${s.raw} / ${s.limit} 点　威力 ${s.power}　盾 ${s.shield}</b>
-   <p>${s.mixes.join('　')||'尚未组成异牌加成'}</p>${waitHint(p,p.hand)}</div>`;
- const hint=p.shifted?'本轮已改。再摸异牌也能继续凑组合。':entries?'点下方方案立即改牌。每轮一次，千术冷却 −1。':'手上暂无异牌，下面是组合规则。';
+   <p>${s.mixes.join('　')||'还没凑出异牌加成'}</p>${waitHint(p,p.hand)}</div>`;
+ const hint=p.shifted?'这轮已经改过了，再摸异牌也照样能凑组合。':entries?'点下面方案立刻改牌。每轮一次，千术冷却 −1。':'手里暂时没有异牌，下面是组合规则。';
  sheetOpen('hybrid','异牌 · 变招',`${current}<p class="sub">${wind}${hint}</p>
    <div class="scroll">${entries}<div class="info">${hybridGuide()}</div></div>
    <div class="actions">${key('album','异牌图鉴','','book')}${key('close','回到牌桌','jade')}</div>`,true,'star');
@@ -2539,7 +2539,7 @@ function albumPreview(c){
  const {reverse,side}=album;
  let face=c,name=tileNameForBook(c),text='',switches='';
  if(c.kind==='mahjong'){
-   text=c.mj==='honor'?tileHint(c)+(c.r<=4?' 第一轮是东风。':''):`能改成${tileNeighbours(c).map(r=>tileName({...c,r})).join('或')}。借扑克或同门麻将凑对子、刻子或顺子，${TILE_TYPES[c.mj].reward}。`;
+   text=c.mj==='honor'?tileHint(c)+(c.r<=4?' 第一轮是东风。':''):`能改成${tileNeighbours(c).map(r=>tileName({...c,r})).join('或')}。在手里借扑克或同门麻将凑对子、刻子或顺子，${TILE_TYPES[c.mj].reward}。`;
  }else if(c.kind==='tarot'){
    const a=ARCANA[c.arcana];
    if(reverse)face={...c,alt:true,r:a.flip};
@@ -2548,7 +2548,7 @@ function albumPreview(c){
  }else{
    if(side)face={...c,alt:true,side,r:c[side]};
    const stored=side==='top'?c.bottom:c.top;
-   text=side?`这轮只算 ${face.r} 点，下轮多 ${stored} 威力。拆了就没那 4 威力了。`:
+   text=side?`这轮只算 ${face.r} 点，下轮多 ${stored} 威力。拆开就没那 4 威力了。`:
     `不拆就是 ${c.top} + ${c.bottom}，共 ${c.r} 点。手里另有一张 ${c.top} 或 ${c.bottom}，再加 4 威力。`;
    switches=`<div class="boneTry">${['','top','bottom'].map((s,i)=>`<button class="flipBook" aria-pressed="${side===s}" data-act="bone-${i}">${s?'留 '+c[s]:'不拆'}</button>`).join('')}</div>`;
  }
@@ -2563,7 +2563,7 @@ function drawAlbum(keep=false){
  const y=keep?$('modal').querySelector('.bookBody')?.scrollTop||0:0;
  const tabs=BOOK_PAGES.map(k=>`<button class="tag ${k===kind?'on':''}" data-act="page-${k}">${MIXES[k]} ${BOOK_LISTS[k].length}</button>`).join('');
  const cards=editing?`<div class="bookSlots">${selections[kind].map((index,i)=>`<button aria-pressed="${i===slot}" data-act="slot-${i}">${i?'洗进牌堆':'首轮必摸'} · ${tileNameForBook(group[index])}</button>`).join('')}</div>`:'';
- const subtitle=kind==='domino'?'这版牌九只要看两头的点数。点下面的按钮试试拆牌，不会改动牌局。':kind==='tarot'?'22 张大阿尔卡纳。摸到时都是正位，翻面会换点数和效果。':editing?'先选上面的格子，再点一张牌。两张可以一样。':'点牌看效果。字牌只和同一个字凑对子或刻子。';
+ const subtitle=kind==='domino'?'这版牌九只要看两头的点数。点下面按钮随便试拆，不会动到牌局。':kind==='tarot'?'22 张大阿尔卡纳。摸到时都是正位，翻面会换点数和效果。':editing?'先点上面的格子，再选一张牌。两张选一样的也行。':'点牌看效果。字牌只能跟同一个字凑对子或刻子。';
  sheetOpen('mixbook',editing?'自选两张异牌':'异牌图鉴',`<div class="bookTabs">${tabs}</div>${cards}
    ${albumPreview(shown)}
    <div class="scroll bookBody"><p class="sub">${subtitle}</p>${bookGrid(kind,active)}</div>
@@ -2624,7 +2624,7 @@ function trickCost(p,id,perfect=false,caught=false){
  return Math.min(4,base-Number(perfect)+Number(p.heat>=50)+Number(caught));
 }
 function cooldownHelp(){
- return '看冷却数字（CD），它表示还要等几步。出千、演假动作和抓千都看这个数，回到 0 就能再用。普通要牌、用主动技能（「替袖」除外）、改一次异牌，各减 1 步。换轮减 2 步，停牌和出千不减。「袖牌」「替袖」「掌中镜」要等 2 步，「二枚腰」「鬼手」要等 3 步。完美出手少等 1 步。出手前嫌疑达到 50 点，就多等 1 步。被抓也多等 1 步，最多等 4 步。演假动作或抓对了等 1 步，抓空了等 2 步。';
+ return '看冷却数字（CD），它表示还要等几步。出千、假动作和抓千共用这一个数，回到 0 就能再用。普通要牌、用主动技能（「替袖」除外）、改一次异牌，各减 1 步；换轮减 2 步，停牌和出千本身不减。「袖牌」「替袖」「掌中镜」要等 2 步，「二枚腰」「鬼手」要等 3 步。完美出手少等 1 步，出手前嫌疑达到 50 点会多等 1 步，被抓也多等 1 步，最多封顶 4 步。演假动作或抓对了等 1 步，抓空了等 2 步。';
 }
 
 /* All named ranks and suits refer to printed cards. All effects are pure. */
@@ -2637,107 +2637,107 @@ function ppRank(c,r){return c.hand.some(a=>a.r===r)}
 function ppCount(c,lo,hi){return c.hand.filter(a=>a.r>=lo&&a.r<=hi).length}
 function ppLinks(c,fun){return c.hand.filter((a,i,h)=>i>0&&fun(h[i-1],a)).length}
 const PASSIVES=[
-ppSkill('p01','小地窖','上限+1。','上限',1,5,c=>({cap:1})),
-ppSkill('p02','黑白棋','前两张一红一黑，上限+2。','上限',1,5,c=>({cap:c.n>=2&&c.hand[0].s%2!==c.hand[1].s%2?2:0})),
-ppSkill('p03','同心锁','前两张花色相同，上限+3。','上限',1,4,c=>({cap:c.n>=2&&c.hand[0].s===c.hand[1].s?3:0})),
-ppSkill('p04','长梯','有相邻牌阶，上限+4。A最低，K最高。','上限',2,6,c=>({cap:c.hand.some(a=>ppRank(c,a.r+1))?4:0})),
-ppSkill('p05','重货车','每张10、J、Q、K令上限+1，最多+3。','上限',1,6,c=>({cap:Math.min(3,ppCount(c,10,13))})),
-ppSkill('p06','细根','每张2至5令上限+1，最多+4。','上限',1,5,c=>({cap:Math.min(4,ppCount(c,2,5))})),
-ppSkill('p07','王牌口袋','持有A时，上限+3。','上限',1,4,c=>({cap:c.hand.some(a=>a.r===1&&!a.kind)?3:0})),
-ppSkill('p08','双子仓','有两张同牌阶的牌，上限+4。','上限',2,5,c=>({cap:ppPair(c)?4:0})),
-ppSkill('p09','彩虹桥','每多一种花色，上限+1。','上限',2,7,c=>({cap:Math.max(0,ppSuits(c)-1)})),
-ppSkill('p10','共鸣石','至少两张附魔牌，上限+4。','上限',2,5,c=>({cap:ppMagic(c)>=2?4:0})),
-ppSkill('p11','黑土层','至少两张黑牌和一张红牌，上限+3。','上限',2,6,c=>({cap:ppRed(c)>0&&c.n-ppRed(c)>=2?3:0})),
-ppSkill('p12','昼夜班','每次相邻两张红黑交替，上限+1，最多+3。','上限',1,5,c=>({cap:Math.min(3,ppLinks(c,(a,b)=>a.s%2!==b.s%2))})),
-ppSkill('p13','枝繁叶茂','从第三张起，每张令上限+2，最多+4。','上限',3,9,c=>({cap:Math.min(4,Math.max(0,c.n-2)*2)})),
-ppSkill('p14','加长车厢','至少三张牌，上限+2。至少四张再加1威力。','上限',2,7,c=>({cap:c.n>=3?2:0,power:c.n>=4?1:0})),
-ppSkill('p15','防爆棚','上轮爆牌，本轮上限+5。','上限',1,4,c=>({cap:c.prev==='bust'?5:0})),
-ppSkill('p16','越挫越勇','每缺两根胡萝卜，上限+1。','上限',3,8,c=>({cap:Math.floor(Math.max(0,c.maxHp-c.hp)/2)})),
-ppSkill('p17','触底回弹','已连败两轮或更多，上限+3，威力+1。','上限',2,6,c=>({cap:c.losses>=2?3:0,power:c.losses>=2?1:0})),
-ppSkill('p18','饱腹感','至少七根胡萝卜时，上限+3。','上限',1,5,c=>({cap:c.hp>=7?3:0})),
-ppSkill('p19','王室宴会','持有K时上限+3，持有Q时威力+2，可叠加。','上限',2,6,c=>({cap:ppRank(c,13)?3:0,power:ppRank(c,12)?2:0})),
-ppSkill('p20','大丰收','每逢第3、6、9等轮，上限+4，威力+1。','上限',2,6,c=>({cap:c.round%3===0?4:0,power:c.round%3===0?1:0})),
-ppSkill('p21','逆流','每对前高后低的相邻牌令上限+1，最多+3。A最低。','上限',1,5,c=>({cap:Math.min(3,ppLinks(c,(a,b)=>a.r>b.r))})),
-ppSkill('p22','备用粮','所有A按1计时点数达到22，上限+3。','上限',2,6,c=>({cap:c.base>=22?3:0})),
-ppSkill('p23','磨牙棒','结算威力+1。','威力',1,6,c=>({power:1})),
-ppSkill('p24','贴线飞行','点数恰好达到上限，威力+4。','威力',2,6,c=>({power:c.raw===c.limit?4:0})),
-ppSkill('p25','一线之隔','点数比上限少1，威力+5。','威力',2,6,c=>({power:c.raw===c.limit-1?5:0})),
-ppSkill('p26','深蹲跳','点数在15至17之间，威力+4。','威力',1,6,c=>({power:c.raw>=15&&c.raw<=17?4:0})),
-ppSkill('p27','二十一响','即使上限提升，点数恰好21仍获5威力。','威力',2,6,c=>({power:c.raw===21?5:0})),
-ppSkill('p28','两张定胜','手牌恰好两张，威力+2。','威力',1,5,c=>({power:c.n===2?2:0})),
-ppSkill('p29','铁三角','恰好三张牌且花色各异，威力+4。','威力',2,5,c=>({power:c.n===3&&ppSuits(c)===3?4:0})),
-ppSkill('p30','五星连珠','至少五张牌，威力+6。','威力',2,4,c=>({power:c.n>=5?6:0})),
-ppSkill('p31','纯色乐团','至少两张牌且全红或全黑，威力+3。','威力',1,5,c=>({power:c.n>=2&&(ppRed(c)===0||ppRed(c)===c.n)?3:0})),
-ppSkill('p32','万花筒','集齐四种花色，威力+6。','威力',2,4,c=>({power:ppSuits(c)===4?6:0})),
-ppSkill('p33','双人舞','恰好两种花色且数量相同，威力+3。','威力',2,6,c=>({power:c.n%2===0&&ppSuits(c)===2&&c.hand.filter(a=>a.s===c.hand[0].s).length*2===c.n?3:0})),
-ppSkill('p34','黑桃尖兵','每张黑桃令威力+1，最后一张是黑桃再+1。','威力',1,6,c=>({power:c.hand.filter(a=>a.s===0).length+(c.n&&c.hand[c.n-1].s===0?1:0)})),
-ppSkill('p35','红心跳动','第一张是红心，威力+3。否则有红心就+1。','威力',1,6,c=>({power:c.n&&c.hand[0].s===1?3:c.hand.some(a=>a.s===1)?1:0})),
-ppSkill('p36','幸运草','有梅花且持有7，威力+5。只满足一项则+1。','威力',2,6,c=>{const a=c.hand.some(x=>x.s===2),b=ppRank(c,7);return {power:a&&b?5:a||b?1:0}}),
-ppSkill('p37','钻石矿','每张带附魔的方块令威力+3，最多+6。','威力',2,4,c=>({power:Math.min(6,3*c.hand.filter(a=>a.s===3&&a.e).length)})),
-ppSkill('p38','柔拳','有A按11计时，威力+3。','威力',1,4,c=>({power:c.hand.some(a=>a.r===1&&!a.kind&&a.ace&&a.v===1)&&c.raw>=c.base+10?3:0})),
-ppSkill('p39','王座','持有至少两张J、Q、K，威力+4。','威力',2,5,c=>({power:ppCount(c,11,13)>=2?4:0})),
-ppSkill('p40','七星灯','每张7令威力+3，最多+6。','威力',1,5,c=>({power:Math.min(6,3*ppCount(c,7,7))})),
-ppSkill('p41','大小搭档','同时有2至4和9至K，威力+3。','威力',2,6,c=>({power:ppCount(c,2,4)&&ppCount(c,9,13)?3:0})),
-ppSkill('p42','清场','至少三张牌且没有J、Q、K，威力+3。','威力',1,6,c=>({power:c.n>=3&&!ppCount(c,11,13)?3:0})),
-ppSkill('p43','重影','每多一张重复牌阶的牌，威力+3，最多+6。','威力',2,5,c=>({power:Math.min(6,(c.n-new Set(c.hand.map(a=>a.r)).size)*3)})),
-ppSkill('p44','交谊舞','至少三张牌且红黑逐张交替，威力+4。','威力',2,5,c=>({power:c.n>=3&&ppLinks(c,(a,b)=>a.s%2!==b.s%2)===c.n-1?4:0})),
-ppSkill('p45','开门红','首张为J、Q、K之一，威力+3。','威力',1,4,c=>({power:c.n&&c.hand[0].r>=11?3:0})),
-ppSkill('p46','尾灯','末张为A至4，威力+3。','威力',1,6,c=>({power:c.n&&c.hand[c.n-1].r<=4?3:0})),
-ppSkill('p47','空白画布','没有附魔牌，威力+2。','威力',1,5,c=>({power:ppMagic(c)===0?2:0})),
-ppSkill('p48','调色盘','每种不同附魔令威力+1，最多+4。','威力',2,6,c=>({power:Math.min(4,new Set(c.hand.map(a=>a.e).filter(Boolean)).size)})),
-ppSkill('p49','乘胜追击','每连胜一轮，威力+1，最多+3。','威力',1,4,c=>({power:Math.min(3,c.streak)})),
-ppSkill('p50','不屈','只剩一至三根胡萝卜，威力+3。','威力',2,7,c=>({power:c.hp>=1&&c.hp<=3?3:0})),
-ppSkill('p51','翻倍节拍','点数为偶数时威力+2。','威力',1,6,c=>({power:c.raw%2===0?2:0})),
-ppSkill('p52','破界','点数超过21且未爆牌，威力+3。','威力',3,7,c=>({power:c.raw>21&&c.raw<=c.limit?3:0})),
-ppSkill('p53','硬壳','恰好超出上限1点，获得2护盾。','守护',1,4,c=>({shield:c.raw===c.limit+1?2:0})),
-ppSkill('p54','安全绳','至少四张牌时爆牌，获得1护盾。','守护',1,4,c=>({shield:c.n>=4&&c.raw>c.limit?1:0})),
-ppSkill('p55','红心棉袄','至少两张红心，获得1护盾。','守护',1,4,c=>({shield:c.hand.filter(a=>a.s===1).length>=2?1:0})),
-ppSkill('p56','铁幕','全是黑牌且至少两张，获得1护盾。','守护',2,5,c=>({shield:c.n>=2&&ppRed(c)===0?1:0})),
-ppSkill('p57','奇数护符','奇数轮点数为奇数，获得1护盾。','守护',2,6,c=>({shield:c.round%2&&c.raw%2?1:0})),
-ppSkill('p58','折叠盾','点数恰好比上限少2，获得1护盾。','守护',2,5,c=>({shield:c.raw===c.limit-2?1:0})),
-ppSkill('p59','双层门','有同牌阶的对子且未爆牌，获得1护盾。','守护',1,5,c=>({shield:ppPair(c)&&c.raw<=c.limit?1:0})),
-ppSkill('p60','值夜班','每逢第4、8、12等轮，获得2护盾。','守护',2,6,c=>({shield:c.round%4===0?2:0})),
-ppSkill('p61','余温','上轮获胜且本轮有红牌，获得1护盾。','守护',1,5,c=>({shield:c.prev==='win'&&ppRed(c)>0?1:0})),
-ppSkill('p62','补丁','上轮爆牌且本轮未爆牌，获得1护盾。','守护',2,5,c=>({shield:c.prev==='bust'&&c.raw<=c.limit?1:0})),
-ppSkill('p63','拔萝卜','用至少四张牌获胜，回复1根胡萝卜。','守护',1,4,c=>({winHeal:c.n>=4?1:0})),
-ppSkill('p64','庆功宴','用两张牌获胜，回复1根胡萝卜。','守护',1,5,c=>({winHeal:c.n===2?1:0})),
-ppSkill('p65','绝处逢生','用A获胜且至多四根胡萝卜，回复2根。','守护',2,4,c=>({winHeal:c.hp<=4&&c.hand.some(a=>a.r===1&&!a.kind)?2:0})),
-ppSkill('p66','小药箱','持有两种不同附魔且获胜，回复1根胡萝卜。','守护',2,4,c=>({winHeal:new Set(c.hand.map(a=>a.e).filter(Boolean)).size>=2?1:0})),
-ppSkill('p67','丰收节','点数恰好为21且持有红心，结算前回复1根胡萝卜。','守护',2,5,c=>({heal:c.raw===21&&c.hand.some(a=>a.s===1)?1:0})),
-ppSkill('p68','田间午餐','有5且有6，结算前回复1根胡萝卜。','守护',1,3,c=>({heal:ppRank(c,5)&&ppRank(c,6)?1:0})),
-ppSkill('p69','败者餐','上轮获胜，本轮若输了，受伤后回复1根胡萝卜。','守护',2,6,c=>({loseHeal:c.prev==='win'?1:0})),
-ppSkill('p70','雨后春笋','连败至少两轮后获胜，回复1根胡萝卜。','守护',2,6,c=>({winHeal:c.losses>=2?1:0})),
-ppSkill('p71','带刺篱笆','持有黑桃且未爆牌，若落败则反伤赢家1点。','奇策',2,6,c=>({thorns:c.hand.some(a=>a.s===0)&&c.raw<=c.limit?1:0})),
-ppSkill('p72','玫瑰荆棘','点数达到上限仍落败，反伤赢家2点。','奇策',2,4,c=>({thorns:c.raw===c.limit?2:0})),
-ppSkill('p73','翻桌','上轮落败未爆牌，本轮若又如此，反伤赢家1点。','奇策',1,5,c=>({thorns:c.prev==='lose'&&c.raw<=c.limit?1:0})),
-ppSkill('p74','刺球','黑牌多于红牌，上限+1。红牌更多时未爆且落败，反伤1点。','奇策',2,6,c=>({cap:ppRed(c)*2<c.n?1:0,thorns:ppRed(c)*2>c.n&&c.raw<=c.limit?1:0})),
-ppSkill('p75','穿甲','手牌至少有三种花色，获胜时伤害+1。','奇策',2,5,c=>({damage:ppSuits(c)>=3?1:0})),
-ppSkill('p76','双刃剑','有至少两张J、Q、K时，获胜伤害+1，未爆落败反伤1点。','奇策',2,5,c=>{const ok=ppCount(c,11,13)>=2;return {damage:ok?1:0,thorns:ok&&c.raw<=c.limit?1:0}}),
-ppSkill('p77','破城锤','点数超过21获胜，伤害+1。','奇策',2,5,c=>({damage:c.raw>21&&c.raw<=c.limit?1:0})),
-ppSkill('p78','一击入魂','用两张牌凑出21点获胜，伤害+2。','奇策',1,3,c=>({damage:c.n===2&&c.raw===21?2:0})),
-ppSkill('p79','卷土重来','上轮爆牌，本轮威力+2，若获胜则伤害+1。','奇策',2,4,c=>({power:c.prev==='bust'?2:0,damage:c.prev==='bust'?1:0})),
-ppSkill('p80','连环箭','已连胜至少两轮，本轮获胜伤害+1。','奇策',1,4,c=>({damage:c.streak>=2?1:0})),
-ppSkill('p81','昼夜轮替','奇数轮上限+2，偶数轮威力+1。','奇策',3,8,c=>({cap:c.round%2?2:0,power:c.round%2?0:1})),
-ppSkill('p82','育苗期','前五轮上限+2，从第六轮起威力+2。','奇策',3,8,c=>({cap:c.round<=5?2:0,power:c.round>=6?2:0})),
-ppSkill('p83','独行侠','恰好一张附魔牌时上限+2、威力+1。','奇策',2,6,c=>({cap:ppMagic(c)===1?2:0,power:ppMagic(c)===1?1:0})),
-ppSkill('p84','芝麻开门','持有3时上限+2，持有8时威力+3，可叠加。','奇策',1,5,c=>({cap:ppRank(c,3)?2:0,power:ppRank(c,8)?3:0})),
-ppSkill('p85','变色龙','首尾同花色时威力+3，花色不同则上限+1。','奇策',2,7,c=>{const eq=c.n>=2&&c.hand[0].s===c.hand[c.n-1].s;return {cap:c.n>=2&&!eq?1:0,power:eq?3:0}}),
-ppSkill('p86','接力赛','每对相邻且同花色的牌加1上限和1威力，最多三次。','奇策',2,6,c=>{const k=Math.min(3,ppLinks(c,(a,b)=>a.s===b.s));return {cap:k,power:k}}),
-ppSkill('p87','孤注一掷','只剩一根胡萝卜时，上限+3、威力+3。','奇策',3,6,c=>({cap:c.hp===1?3:0,power:c.hp===1?3:0})),
-ppSkill('p88','小满','点数为18时威力+3，用18点获胜再回复1根胡萝卜。','奇策',2,5,c=>({power:c.raw===18?3:0,winHeal:c.raw===18?1:0})),
-ppSkill('p89','三段变速','两张牌威力+1，三张牌上限+2，四张起威力+3。','奇策',3,8,c=>({cap:c.n===3?2:0,power:c.n===2?1:c.n>=4?3:0})),
-ppSkill('p90','百川归海','上限从21起每提高2点，威力+1，最多+5。','奇策',3,7,c=>({power:Math.max(0,Math.min(5,Math.floor((c.limit-21)/2)))}))
+ppSkill('p01','小地窖','本轮上限 +1。','上限',1,5,c=>({cap:1})),
+ppSkill('p02','黑白棋','手牌前两张一红一黑，上限 +2。','上限',1,5,c=>({cap:c.n>=2&&c.hand[0].s%2!==c.hand[1].s%2?2:0})),
+ppSkill('p03','同心锁','手牌前两张花色相同，上限 +3。','上限',1,4,c=>({cap:c.n>=2&&c.hand[0].s===c.hand[1].s?3:0})),
+ppSkill('p04','长梯','手里任意两张牌能连成相邻牌阶，上限 +4。A 最小，K 最大。','上限',2,6,c=>({cap:c.hand.some(a=>ppRank(c,a.r+1))?4:0})),
+ppSkill('p05','重货车','手里每有 1 张 10、J、Q、K，上限 +1，最多 +3。','上限',1,6,c=>({cap:Math.min(3,ppCount(c,10,13))})),
+ppSkill('p06','细根','手里每有 1 张 2 到 5，上限 +1，最多 +4。','上限',1,5,c=>({cap:Math.min(4,ppCount(c,2,5))})),
+ppSkill('p07','王牌口袋','手里有扑克 A 时，上限 +3。','上限',1,4,c=>({cap:c.hand.some(a=>a.r===1&&!a.kind)?3:0})),
+ppSkill('p08','双子仓','手里至少有两张牌阶相同的牌，上限 +4。','上限',2,5,c=>({cap:ppPair(c)?4:0})),
+ppSkill('p09','彩虹桥','手里从第 2 种花色起，每多一种花色上限 +1。','上限',2,7,c=>({cap:Math.max(0,ppSuits(c)-1)})),
+ppSkill('p10','共鸣石','手里至少有两张附魔牌，上限 +4。','上限',2,5,c=>({cap:ppMagic(c)>=2?4:0})),
+ppSkill('p11','黑土层','手里至少有两张黑牌和一张红牌，上限 +3。','上限',2,6,c=>({cap:ppRed(c)>0&&c.n-ppRed(c)>=2?3:0})),
+ppSkill('p12','昼夜班','手牌里挨着的两张每红黑交替一次，上限 +1，最多 +3。','上限',1,5,c=>({cap:Math.min(3,ppLinks(c,(a,b)=>a.s%2!==b.s%2))})),
+ppSkill('p13','枝繁叶茂','手牌从第 3 张起，每多一张上限 +2，最多 +4。','上限',3,9,c=>({cap:Math.min(4,Math.max(0,c.n-2)*2)})),
+ppSkill('p14','加长车厢','手牌至少三张时上限 +2；至少四张再加 1 威力。','上限',2,7,c=>({cap:c.n>=3?2:0,power:c.n>=4?1:0})),
+ppSkill('p15','防爆棚','上轮爆过牌的话，这轮上限 +5。','上限',1,4,c=>({cap:c.prev==='bust'?5:0})),
+ppSkill('p16','越挫越勇','胡萝卜每少 2 根，上限 +1。','上限',3,8,c=>({cap:Math.floor(Math.max(0,c.maxHp-c.hp)/2)})),
+ppSkill('p17','触底回弹','已经连输两轮或更多时，上限 +3、威力 +1。','上限',2,6,c=>({cap:c.losses>=2?3:0,power:c.losses>=2?1:0})),
+ppSkill('p18','饱腹感','胡萝卜还剩 7 根或更多时，上限 +3。','上限',1,5,c=>({cap:c.hp>=7?3:0})),
+ppSkill('p19','王室宴会','手里有 K 时上限 +3，有 Q 时威力 +2，两项能同时生效。','上限',2,6,c=>({cap:ppRank(c,13)?3:0,power:ppRank(c,12)?2:0})),
+ppSkill('p20','大丰收','每到第 3、6、9 这些逢三的轮次，上限 +4、威力 +1。','上限',2,6,c=>({cap:c.round%3===0?4:0,power:c.round%3===0?1:0})),
+ppSkill('p21','逆流','手牌里挨着的两张牌，只要前一张牌阶比后一张高就上限 +1，最多 +3。A 最小。','上限',1,5,c=>({cap:Math.min(3,ppLinks(c,(a,b)=>a.r>b.r))})),
+ppSkill('p22','备用粮','手牌里就算所有 A 都按 1 点算都已经达到 22 点或更高时，上限 +3。','上限',2,6,c=>({cap:c.base>=22?3:0})),
+ppSkill('p23','磨牙棒','这轮威力 +1。','威力',1,6,c=>({power:1})),
+ppSkill('p24','贴线飞行','手牌点数正好达到上限时，威力 +4。','威力',2,6,c=>({power:c.raw===c.limit?4:0})),
+ppSkill('p25','一线之隔','手牌点数正好比上限少 1 时，威力 +5。','威力',2,6,c=>({power:c.raw===c.limit-1?5:0})),
+ppSkill('p26','深蹲跳','手牌点数在 15 到 17 之间时，威力 +4。','威力',1,6,c=>({power:c.raw>=15&&c.raw<=17?4:0})),
+ppSkill('p27','二十一响','就算上限早就提高了，手牌点数刚好 21 还是加 5 威力。','威力',2,6,c=>({power:c.raw===21?5:0})),
+ppSkill('p28','两张定胜','手牌正好只有两张时，威力 +2。','威力',1,5,c=>({power:c.n===2?2:0})),
+ppSkill('p29','铁三角','手牌正好三张而且三张花色全不一样，威力 +4。','威力',2,5,c=>({power:c.n===3&&ppSuits(c)===3?4:0})),
+ppSkill('p30','五星连珠','手牌有五张或更多时，威力 +6。','威力',2,4,c=>({power:c.n>=5?6:0})),
+ppSkill('p31','纯色乐团','手牌至少两张，而且全是红牌或全是黑牌时，威力 +3。','威力',1,5,c=>({power:c.n>=2&&(ppRed(c)===0||ppRed(c)===c.n)?3:0})),
+ppSkill('p32','万花筒','手里四种花色凑齐时，威力 +6。','威力',2,4,c=>({power:ppSuits(c)===4?6:0})),
+ppSkill('p33','双人舞','手牌里正好只有两种花色，而且两种张数一样多时，威力 +3。','威力',2,6,c=>({power:c.n%2===0&&ppSuits(c)===2&&c.hand.filter(a=>a.s===c.hand[0].s).length*2===c.n?3:0})),
+ppSkill('p34','黑桃尖兵','手里每张黑桃 +1 威力；如果最后一张也是黑桃，再多加 1 威力。','威力',1,6,c=>({power:c.hand.filter(a=>a.s===0).length+(c.n&&c.hand[c.n-1].s===0?1:0)})),
+ppSkill('p35','红心跳动','手牌第一张是红心时，威力 +3；第一张不是，但手里别的位置有红心时 +1。','威力',1,6,c=>({power:c.n&&c.hand[0].s===1?3:c.hand.some(a=>a.s===1)?1:0})),
+ppSkill('p36','幸运草','手里同时有梅花和 7 时，威力 +5；只满足其中一项就 +1。','威力',2,6,c=>{const a=c.hand.some(x=>x.s===2),b=ppRank(c,7);return {power:a&&b?5:a||b?1:0}}),
+ppSkill('p37','钻石矿','手里每张带附魔的方块加 3 威力，最多 +6。','威力',2,4,c=>({power:Math.min(6,3*c.hand.filter(a=>a.s===3&&a.e).length)})),
+ppSkill('p38','柔拳','手里有扑克 A 且它按 11 点算时，威力 +3。','威力',1,4,c=>({power:c.hand.some(a=>a.r===1&&!a.kind&&a.ace&&a.v===1)&&c.raw>=c.base+10?3:0})),
+ppSkill('p39','王座','手里至少有两张 J、Q、K 时，威力 +4。','威力',2,5,c=>({power:ppCount(c,11,13)>=2?4:0})),
+ppSkill('p40','七星灯','手里每张 7 加 3 威力，最多 +6。','威力',1,5,c=>({power:Math.min(6,3*ppCount(c,7,7))})),
+ppSkill('p41','大小搭档','手里同时有 2 到 4 里的牌和 9 到 K 里的牌时，威力 +3。','威力',2,6,c=>({power:ppCount(c,2,4)&&ppCount(c,9,13)?3:0})),
+ppSkill('p42','清场','手牌至少三张而且一张 J、Q、K 都没有时，威力 +3。','威力',1,6,c=>({power:c.n>=3&&!ppCount(c,11,13)?3:0})),
+ppSkill('p43','重影','手里每多出一张牌阶重复的牌，威力 +3，最多 +6。','威力',2,5,c=>({power:Math.min(6,(c.n-new Set(c.hand.map(a=>a.r)).size)*3)})),
+ppSkill('p44','交谊舞','手牌至少三张而且从头到尾红黑一张隔一张交替时，威力 +4。','威力',2,5,c=>({power:c.n>=3&&ppLinks(c,(a,b)=>a.s%2!==b.s%2)===c.n-1?4:0})),
+ppSkill('p45','开门红','手牌第一张是 J、Q、K 时，威力 +3。','威力',1,4,c=>({power:c.n&&c.hand[0].r>=11?3:0})),
+ppSkill('p46','尾灯','手牌最后一张是 A 到 4（含 1 到 4 点异牌）时，威力 +3。','威力',1,6,c=>({power:c.n&&c.hand[c.n-1].r<=4?3:0})),
+ppSkill('p47','空白画布','手里一张附魔牌都没有时，威力 +2。','威力',1,5,c=>({power:ppMagic(c)===0?2:0})),
+ppSkill('p48','调色盘','手里每有一种不同的附魔，威力 +1，最多 +4。','威力',2,6,c=>({power:Math.min(4,new Set(c.hand.map(a=>a.e).filter(Boolean)).size)})),
+ppSkill('p49','乘胜追击','之前每连赢一轮，威力 +1，最多 +3。','威力',1,4,c=>({power:Math.min(3,c.streak)})),
+ppSkill('p50','不屈','胡萝卜只剩 1 到 3 根时，威力 +3。','威力',2,7,c=>({power:c.hp>=1&&c.hp<=3?3:0})),
+ppSkill('p51','翻倍节拍','手牌点数是双数时，威力 +2。','威力',1,6,c=>({power:c.raw%2===0?2:0})),
+ppSkill('p52','破界','手牌点数超过 21 但还没爆牌时，威力 +3。','威力',3,7,c=>({power:c.raw>21&&c.raw<=c.limit?3:0})),
+ppSkill('p53','硬壳','手牌刚好只超上限 1 点爆牌时，给 2 护盾。','守护',1,4,c=>({shield:c.raw===c.limit+1?2:0})),
+ppSkill('p54','安全绳','手牌至少四张而且爆牌时，给 1 护盾。','守护',1,4,c=>({shield:c.n>=4&&c.raw>c.limit?1:0})),
+ppSkill('p55','红心棉袄','手里至少有两张红心时，给 1 护盾。','守护',1,4,c=>({shield:c.hand.filter(a=>a.s===1).length>=2?1:0})),
+ppSkill('p56','铁幕','手牌至少两张而且全是黑牌时，给 1 护盾。','守护',2,5,c=>({shield:c.n>=2&&ppRed(c)===0?1:0})),
+ppSkill('p57','奇数护符','在单数轮且手牌点数也是单数时，给 1 护盾。','守护',2,6,c=>({shield:c.round%2&&c.raw%2?1:0})),
+ppSkill('p58','折叠盾','手牌点数正好比上限少 2 时，给 1 护盾。','守护',2,5,c=>({shield:c.raw===c.limit-2?1:0})),
+ppSkill('p59','双层门','手里有同牌阶的对子而且没爆牌时，给 1 护盾。','守护',1,5,c=>({shield:ppPair(c)&&c.raw<=c.limit?1:0})),
+ppSkill('p60','值夜班','每到第 4、8、12 这些逢四的轮次，给 2 护盾。','守护',2,6,c=>({shield:c.round%4===0?2:0})),
+ppSkill('p61','余温','上轮赢了，这轮手里又有红牌时，给 1 护盾。','守护',1,5,c=>({shield:c.prev==='win'&&ppRed(c)>0?1:0})),
+ppSkill('p62','补丁','上轮爆过牌，这轮没爆牌时，给 1 护盾。','守护',2,5,c=>({shield:c.prev==='bust'&&c.raw<=c.limit?1:0})),
+ppSkill('p63','拔萝卜','用至少四张手牌赢下这轮时，回 1 根胡萝卜。','守护',1,4,c=>({winHeal:c.n>=4?1:0})),
+ppSkill('p64','庆功宴','只用两张手牌赢下这轮时，回 1 根胡萝卜。','守护',1,5,c=>({winHeal:c.n===2?1:0})),
+ppSkill('p65','绝处逢生','胡萝卜剩 4 根或更少时，手里带着扑克 A 赢下这轮就回 2 根。','守护',2,4,c=>({winHeal:c.hp<=4&&c.hand.some(a=>a.r===1&&!a.kind)?2:0})),
+ppSkill('p66','小药箱','手里带着两种或更多不同附魔赢下这轮时，回 1 根胡萝卜。','守护',2,4,c=>({winHeal:new Set(c.hand.map(a=>a.e).filter(Boolean)).size>=2?1:0})),
+ppSkill('p67','丰收节','手牌点数刚好 21 而且手里有红心，结算扣胡萝卜前先回 1 根。','守护',2,5,c=>({heal:c.raw===21&&c.hand.some(a=>a.s===1)?1:0})),
+ppSkill('p68','田间午餐','手里同时有 5 和 6，结算扣胡萝卜前先回 1 根。','守护',1,3,c=>({heal:ppRank(c,5)&&ppRank(c,6)?1:0})),
+ppSkill('p69','败者餐','上轮赢了，这轮要是输掉，扣完胡萝卜后再回 1 根。','守护',2,6,c=>({loseHeal:c.prev==='win'?1:0})),
+ppSkill('p70','雨后春笋','之前连输两轮或更多后赢下这轮，回 1 根胡萝卜。','守护',2,6,c=>({winHeal:c.losses>=2?1:0})),
+ppSkill('p71','带刺篱笆','手里有黑桃而且没爆牌，输了就反伤赢家 1 根。','奇策',2,6,c=>({thorns:c.hand.some(a=>a.s===0)&&c.raw<=c.limit?1:0})),
+ppSkill('p72','玫瑰荆棘','手牌点数刚好达到上限却还是输了，反伤赢家 2 根。','奇策',2,4,c=>({thorns:c.raw===c.limit?2:0})),
+ppSkill('p73','翻桌','上轮没爆牌却输了，这轮又没爆牌输掉的话，反伤赢家 1 根。','奇策',1,5,c=>({thorns:c.prev==='lose'&&c.raw<=c.limit?1:0})),
+ppSkill('p74','刺球','手里黑牌比红牌多时，上限 +1；红牌比黑牌多时，没爆牌却输了会反伤赢家 1 根。','奇策',2,6,c=>({cap:ppRed(c)*2<c.n?1:0,thorns:ppRed(c)*2>c.n&&c.raw<=c.limit?1:0})),
+ppSkill('p75','穿甲','手里至少有三种花色时，赢了多打对方 1 根。','奇策',2,5,c=>({damage:ppSuits(c)>=3?1:0})),
+ppSkill('p76','双刃剑','手里至少有两张 J、Q、K 时，赢了多打对方 1 根，没爆牌输了就反伤赢家 1 根。','奇策',2,5,c=>{const ok=ppCount(c,11,13)>=2;return {damage:ok?1:0,thorns:ok&&c.raw<=c.limit?1:0}}),
+ppSkill('p77','破城锤','手牌点数超过 21 还能赢下这轮，多打对方 1 根。','奇策',2,5,c=>({damage:c.raw>21&&c.raw<=c.limit?1:0})),
+ppSkill('p78','一击入魂','只用两张手牌凑出 21 点赢下这轮，多打对方 2 根。','奇策',1,3,c=>({damage:c.n===2&&c.raw===21?2:0})),
+ppSkill('p79','卷土重来','上轮爆过牌的话，这轮威力 +2；这轮要是赢了，还多打对方 1 根。','奇策',2,4,c=>({power:c.prev==='bust'?2:0,damage:c.prev==='bust'?1:0})),
+ppSkill('p80','连环箭','之前已经连赢两轮或更多，这轮赢了多打对方 1 根。','奇策',1,4,c=>({damage:c.streak>=2?1:0})),
+ppSkill('p81','昼夜轮替','单数轮上限 +2，双数轮威力 +1。','奇策',3,8,c=>({cap:c.round%2?2:0,power:c.round%2?0:1})),
+ppSkill('p82','育苗期','前五轮上限 +2，从第六轮起威力 +2。','奇策',3,8,c=>({cap:c.round<=5?2:0,power:c.round>=6?2:0})),
+ppSkill('p83','独行侠','手里恰好只有一张附魔牌时，上限 +2、威力 +1。','奇策',2,6,c=>({cap:ppMagic(c)===1?2:0,power:ppMagic(c)===1?1:0})),
+ppSkill('p84','芝麻开门','手里有 3 就上限 +2，有 8 就威力 +3，两项都能生效。','奇策',1,5,c=>({cap:ppRank(c,3)?2:0,power:ppRank(c,8)?3:0})),
+ppSkill('p85','变色龙','手牌第一张和最后一张同花色时威力 +3，不同花色就上限 +1。','奇策',2,7,c=>{const eq=c.n>=2&&c.hand[0].s===c.hand[c.n-1].s;return {cap:c.n>=2&&!eq?1:0,power:eq?3:0}}),
+ppSkill('p86','接力赛','手牌里挨着的两张牌花色相同，每对加 1 上限和 1 威力，最多算三次。','奇策',2,6,c=>{const k=Math.min(3,ppLinks(c,(a,b)=>a.s===b.s));return {cap:k,power:k}}),
+ppSkill('p87','孤注一掷','胡萝卜只剩 1 根时，上限 +3、威力 +3。','奇策',3,6,c=>({cap:c.hp===1?3:0,power:c.hp===1?3:0})),
+ppSkill('p88','小满','手牌点数正好 18 时威力 +3；就用这 18 点赢下这轮，再回 1 根胡萝卜。','奇策',2,5,c=>({power:c.raw===18?3:0,winHeal:c.raw===18?1:0})),
+ppSkill('p89','三段变速','手牌刚好两张时威力 +1，刚好三张时上限 +2，四张或更多时威力 +3。','奇策',3,8,c=>({cap:c.n===3?2:0,power:c.n===2?1:c.n>=4?3:0})),
+ppSkill('p90','百川归海','本轮上限从 21 往外每抬高 2 点，威力 +1，最多 +5。','奇策',3,7,c=>({power:Math.max(0,Math.min(5,Math.floor((c.limit-21)/2)))}))
 ];
 
 // Seven strategies with no exclusive skills. Evaluation is pure, including predictions for unplayed hands.
 const PATHS=[
- ['苗圃','连抽','plus','#86efb4','2 至 5 每种牌阶使上限 +1。凑齐两种，持续看见下一张牌。','优先留下不同的小牌。看清下一张后，再决定开天窗。',['p06','p13','p14','p30','p54','p63','a10','a24','a22']],
- ['早市','速停','veg','#ffc778','仅两张时，有 8 至 K 就多赚 2 金。两张都是大牌，威力再 +3。','养 8 至 K，起手够大就收钱。再摸一张会失去奖励。',['p05','p19','p28','p39','p45','p64','p76','p78','a7']],
- ['听风','后手','star','#ff94a9','6 至 8 每张加 1 上限，最多加 3。有 7 时，每位比你先停的对手再给你 2 威力。','等她们先停，或用「点星」把手中的 6 和 8 化成 7。',['p08','p36','p40','p43','p59','p27','p24','a7','a27']],
- ['花灯','换色','gem','#87deed','相邻两张红黑交替，上限 +2。同色则威力 +2。每项最多触发三次。','黑红交替能多摸，同色收尾加威力。袖牌能改第一段。',['p02','p09','p11','p12','p31','p32','p44','p85','a13']],
- ['余火','蓄力','blade','#ffac87','没爆牌，剩余上限变成下轮的额外威力，最多留 5 点。爆牌就熄火。','打不过就提前停，或开天窗留空位。下一轮再追满点。',['p01','p16','p25','p26','p58','p90','a3','a4','a28']],
- ['封刀','省招','ward','#ddafff','本轮不用主动技能，威力 +4。这样赢牌再得 2 金。千术不破戒。','留着主动当保险。出手会失去封刀加成，先看发动预览。',['p08','p10','p13','p17','p23','p49','p52','p81','p82']],
- ['藏花','千术','bluff','#fba6d7','没用真招时，手里每张与袖牌同花色的牌 +2 威力，最多 +6。假动作不影响。','先看看袖牌花色，再决定要留住加成，还是用千术救场。',['p03','p31','p34','p35','p36','p55','p86','a15','a13']]
+ ['苗圃','连抽','plus','#86efb4','手里 2 到 5 每凑出一种牌阶，上限 +1；凑齐两种，持续看见牌堆顶的下一张牌。','优先留住不同的小牌，看清下一张是什么再决定要不要开天窗。',['p06','p13','p14','p30','p54','p63','a10','a24','a22']],
+ ['早市','速停','veg','#ffc778','手牌只有两张时，有 8 到 K 就多赚 2 金；两张都是 8 到 K，威力再 +3。','多在牌堆里攒 8 到 K，起手两张够大就直接停牌收钱；再摸第 3 张奖励就没了。',['p05','p19','p28','p39','p45','p64','p76','p78','a7']],
+ ['听风','后手','star','#ff94a9','手里 6 到 8 每张加 1 上限，最多加 3；手里有 7 时，每位比你先停的对手再加 2 威力。','等她们先停，或者用「点星」把手里的 6 和 8 全换成 7。',['p08','p36','p40','p43','p59','p27','p24','a7','a27']],
+ ['花灯','换色','gem','#87deed','手牌里挨着的两张红黑交替时，上限 +2；同红或同黑就威力 +2。每项最多算三次。','手牌红黑交替能多摸牌，挨着同红或同黑就加威力；用袖牌还能改开头那段排列。',['p02','p09','p11','p12','p31','p32','p44','p85','a13']],
+ ['余火','蓄力','blade','#ffac87','没爆牌的话，没用完的上限留到下轮变威力，最多留 5 点；爆牌就清零。','打不过就早点停，或者开天窗留点空位，留到下轮再追满点。',['p01','p16','p25','p26','p58','p90','a3','a4','a28']],
+ ['封刀','省招','ward','#ddafff','这轮没用主动技能，威力 +4；就这么赢下这轮再拿 2 金。用千术不算破戒。','主动技能留着当保险，真按了就会掉封刀加成，动手前先看预览。',['p08','p10','p13','p17','p23','p49','p52','p81','p82']],
+ ['藏花','千术','bluff','#fba6d7','这轮没用真千术时，手里每张和袖牌同花色的牌 +2 威力，最多 +6；演假动作不影响。','先看清袖牌是什么花色，再决定留着吃加成，还是用千术救场。',['p03','p31','p34','p35','p36','p55','p86','a15','a13']]
 ].map(([name,style,icon,tone,desc,hint,links],i)=>({name,style,icon,tone,desc,hint,links,id:'f'+(i+1)}));
 const sprouts=h=>new Set(h.filter(c=>c.r>=2&&c.r<=5).map(c=>c.r)).size;
 const early=c=>c.n===2&&ppCount(c,8,13);
@@ -2757,36 +2757,36 @@ function talent(id,name,desc,apply,value=7){return {...ppSkill(id,name,desc,'奇
 function tactic(id,name,desc,use){return {id,name,desc,use,value:7,rarity:3,family:'主动',path:id.slice(0,2)}}
 const SCHOOL_SKILLS=[
  ...PATHS.map((x,i)=>({...talent(x.id,x.name,x.desc,SCHOOL_CORE[i]),core:true,family:'奇策'})),
- talent('f1a','百草篮','手里 2 至 5 每种牌阶 +1 威力，集齐三种再得 1 护盾。',c=>({power:sprouts(c.hand),shield:+(sprouts(c.hand)>=3)})),
- tactic('f1b','剥豆子','把最大的一张按 2 点算，再加 2 威力。原牌阶与花色保留。',p=>{change(p,largest(p),2);p.pow+=2}),
- talent('f1c','留种','至少四张且未爆牌，多赚 2 金。五张起，下轮上限再 +3。',c=>c.n>=4&&roomIn(c)>=0?{tips:2,nextCap:c.n>=5?3:0}:{}),
- talent('f2a','同桌客','手里有两张以上 8 至 K，牌阶全相同得 1 护盾，有不同则威力 +4。',c=>{let a=c.hand.filter(x=>x.r>=8);return a.length<2?{}:a.every(x=>x.r===a[0].r)?{shield:1}:{power:4}}),
- tactic('f2b','清台','只留下点数最大的两张，保持原顺序。每清走一张 +3 威力，最多 +6。',p=>{
+ talent('f1a','百草篮','手里 2 到 5 每有一种牌阶 +1 威力，凑齐三种或四种再给 1 护盾。',c=>({power:sprouts(c.hand),shield:+(sprouts(c.hand)>=3)})),
+ tactic('f1b','剥豆子','把手里当前点数最大那张牌改按 2 点算，再加 2 威力。原来的牌阶和花色都保留。',p=>{change(p,largest(p),2);p.pow+=2}),
+ talent('f1c','留种','手牌至少四张且没爆牌，多赚 2 金；达到五张或更多，下轮上限再 +3。',c=>c.n>=4&&roomIn(c)>=0?{tips:2,nextCap:c.n>=5?3:0}:{}),
+ talent('f2a','同桌客','手里有两张或更多 8 到 K 时，如果它们牌阶全一样就给 1 护盾，里面有不同牌阶就威力 +4。',c=>{let a=c.hand.filter(x=>x.r>=8);return a.length<2?{}:a.every(x=>x.r===a[0].r)?{shield:1}:{power:4}}),
+ tactic('f2b','清台','只留下手里当前点数最大的两张牌，顺序不变；每清掉一张 +3 威力，最多 +6。',p=>{
   const keep=p.hand.map((a,i)=>i).sort((a,b)=>p.hand[b].v-p.hand[a].v).slice(0,2);
   p.pow+=3*Math.min(2,Math.max(0,p.hand.length-2));p.hand=p.hand.filter((_,i)=>keep.includes(i))
  }),
- talent('f2c','回头客','两张牌结算且未爆，赢了回 1 根，输了给下轮留下 5 威力。',c=>c.n===2&&roomIn(c)>=0?{winHeal:1,lossBank:5}:{}),
- talent('f3a','对暗号','停牌时，每种与对手明牌相同的牌阶赚 1 金并加 1 威力，最多三种。',c=>{
+ talent('f2c','回头客','只用两张手牌撑到结算且没爆牌，赢了回 1 根胡萝卜，输了给下轮留 5 威力。',c=>c.n===2&&roomIn(c)>=0?{winHeal:1,lossBank:5}:{}),
+ talent('f3a','对暗号','停牌时，手里每有一种跟对手桌面明牌相同的牌阶，赚 1 金并加 1 威力，最多算三种。',c=>{
    if(c.raw>c.limit)return {};
    const m=Math.min(3,new Set(c.hand.filter(a=>c.shownRanks?.includes(a.r)).map(a=>a.r)).size);
    return {tips:m,power:m}
  }),
- tactic('f3b','点星','本轮把手里所有 6 和 8 换成同花色的 7，保留各自附魔，再加 2 威力。',p=>{p.hand=p.hand.map(c=>[6,8].includes(c.r)?card(7,c.s,c.e):c);p.pow+=2}),
- talent('f3c','双星轨','相邻两张牌阶之和为 7 或 14，每对 +3 威力，最多三对。A 算 1，J、Q、K 算 11 至 13。',c=>({power:3*Math.min(3,ppLinks(c,(a,b)=>[7,14].includes(a.r+b.r)))})),
- talent('f4a','四色会','三种花色赚 1 金，四种花色改为赚 3 金并加 6 威力。',c=>ppSuits(c)===4?{tips:3,power:6}:ppSuits(c)===3?{tips:1}:{}),
- tactic('f4b','换灯芯','把末张翻成另一种颜色，黑桃与红心互换，梅花与方块互换。威力 +3。',p=>{const i=p.hand.length-1;p.hand[i]={...p.hand[i],s:p.hand[i].s^1};p.pow+=3}),
- talent('f4c','首尾灯','至少三张且首尾同色，得 1 护盾和 1 金。用袖牌出千成功，另加 3 威力。',c=>({power:c.sleight==='sleeve'?3:0,...(c.n>=3&&c.hand[0].s%2===c.hand.at(-1).s%2?{shield:1,tips:1}:{})})),
- talent('f5a','慢焙','剩余上限恰好 1 至 3 点，威力 +3，再留 2 威力给下轮。',c=>roomIn(c)>=1&&roomIn(c)<=3?{power:3,bank:2}:{}),
- tactic('f5b','收风','把剩余上限压到 0，每压 1 点加 2 威力，最多加 8。之后仍可行动。',(p,d,s)=>{const n=Math.max(0,s.limit-s.raw);p.cap-=n;p.pow+=Math.min(8,2*n)}),
- talent('f5c','回炉火','点数贴满上限，威力 +4；若未贴满且未爆牌，下轮上限 +2。',c=>roomIn(c)===0?{power:4}:roomIn(c)>0?{nextCap:2}:{}),
- talent('f6a','鞘中剑','没用主动时上限 +2。使用后改为威力 +3，但当轮少赚 1 金。',c=>c.used?{power:3,tips:-1}:{cap:2}),
- tactic('f6b','赊一刀','当轮少赚 2 金，换来 7 威力。获胜时再多打 1 根胡萝卜。',p=>{p.pow+=7;p.dmg++;p.tab=(p.tab||0)+2}),
- talent('f6c','压箱钱','每留 3 金加 2 威力，最多 +6。本轮收入不算。',c=>({power:Math.min(6,2*Math.floor((c.coins||0)/3))})),
- talent('f7a','敲桌','做过假动作，威力 +2。若有人上钩抓空，再加 2 威力和 1 金。',c=>c.feint?{power:c.baited?4:2,tips:c.baited?1:0}:{}),
- tactic('f7b','替袖','用袖牌换掉末张，威力 +2。触发袖牌冷却，免判定，也不触发出千奖励。',p=>{
+ tactic('f3b','点星','这轮把手里所有的 6 和 8 都临时换成同花色的 7，原本的附魔保留，再加 2 威力。',p=>{p.hand=p.hand.map(c=>[6,8].includes(c.r)?card(7,c.s,c.e):c);p.pow+=2}),
+ talent('f3c','双星轨','手牌里挨着的两张牌阶加起来等于 7 或 14 时，每对 +3 威力，最多算三对。A 算 1，J、Q、K 算 11 到 13。',c=>({power:3*Math.min(3,ppLinks(c,(a,b)=>[7,14].includes(a.r+b.r)))})),
+ talent('f4a','四色会','手里有三种花色赚 1 金，凑齐四种花色改赚 3 金并加 6 威力。',c=>ppSuits(c)===4?{tips:3,power:6}:ppSuits(c)===3?{tips:1}:{}),
+ tactic('f4b','换灯芯','把手牌最后那张翻成另一种颜色，黑桃跟红心互换，梅花跟方块互换，威力 +3。',p=>{const i=p.hand.length-1;p.hand[i]={...p.hand[i],s:p.hand[i].s^1};p.pow+=3}),
+ talent('f4c','首尾灯','手牌至少三张而且第一张和最后一张同色（同红或同黑），给 1 护盾和 1 金；用袖牌出千成功，另加 3 威力。',c=>({power:c.sleight==='sleeve'?3:0,...(c.n>=3&&c.hand[0].s%2===c.hand.at(-1).s%2?{shield:1,tips:1}:{})})),
+ talent('f5a','慢焙','手牌点数离上限正好还剩 1 到 3 点时，威力 +3，再给下轮留 2 威力。',c=>roomIn(c)>=1&&roomIn(c)<=3?{power:3,bank:2}:{}),
+ tactic('f5b','收风','把当前剩余上限压到 0，每压 1 点加 2 威力，最多加 8。用完这轮还能继续行动。',(p,d,s)=>{const n=Math.max(0,s.limit-s.raw);p.cap-=n;p.pow+=Math.min(8,2*n)}),
+ talent('f5c','回炉火','手牌点数正好贴满上限就威力 +4；没贴满而且没爆牌，下轮上限 +2。',c=>roomIn(c)===0?{power:4}:roomIn(c)>0?{nextCap:2}:{}),
+ talent('f6a','鞘中剑','这轮没用主动技能时上限 +2；用掉主动后改为威力 +3，但这轮少拿 1 金。',c=>c.used?{power:3,tips:-1}:{cap:2}),
+ tactic('f6b','赊一刀','这轮结算少拿 2 金，换 7 点威力；赢了多打对方 1 根胡萝卜。',p=>{p.pow+=7;p.dmg++;p.tab=(p.tab||0)+2}),
+ talent('f6c','压箱钱','本轮开打前身上每留着 3 金就加 2 威力，最多 +6。这轮刚赚的收入不算。',c=>({power:Math.min(6,2*Math.floor((c.coins||0)/3))})),
+ talent('f7a','敲桌','这轮做过假动作，威力 +2；有人上钩抓空，再加 2 威力和 1 金。',c=>c.feint?{power:c.baited?4:2,tips:c.baited?1:0}:{}),
+ tactic('f7b','替袖','用袖牌换掉手牌最后那张，威力 +2。触发袖牌冷却，免抓千判定，也不算千术奖励。',p=>{
    const i=p.hand.length-1;[p.hand[i],p.sleeve]=[p.sleeve,p.hand[i]];p.cheated='sleeve';p.pow+=2
  }),
- talent('f7c','手稳','真招成功获得 1 护盾。完美出手，再得 1 金。',c=>c.sleight?{shield:1,tips:c.flawless?1:0}:{})
+ talent('f7c','手稳','这轮真千术没被抓到给 1 护盾；要是完美出手，再多拿 1 金。',c=>c.sleight?{shield:1,tips:c.flawless?1:0}:{})
 ];
 const findPath=id=>PATHS.find(x=>x.id===id);
 function glimpsed(p,hand=p.hand){
@@ -3030,18 +3030,18 @@ const NAMES=['小白','红狐','阿浣','竹宝'], LEVELS=['菜鸟','低','中',
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function mix(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const ench={
- sky:['天穹','上限+2','#5ad3ff'],
- fire:['焰心','威力+2','#ff7562'],
- ice:['霜糖','点数减2，最低1','#9cfaf6'],
- scale:['轻羽','点数减半，向上取整','#61f7aa'],
- heart:['糖衣','持有此牌获胜时回复1根','#ff89be'],
- ward:['藤甲','结算时获得1护盾','#8ef991'],
- light:['辉金','上限和威力各+1','#ffee74'],
- rune:['月印','此牌可额外计10点，爆牌则取消','#c0a5ff'],
- prism:['棱镜','每种花色+1威力','#86fae8'],
- root:['扎根','持有至少3张时上限+3','#8acfff'],
- thorn:['荆棘','输且没爆时反伤1根','#ff947d'],
- wild:['极光','点数恰好达上限时威力+6','#ffdf72']
+ sky:['天穹','摸到手里时本轮上限 +2','#5ad3ff'],
+ fire:['焰心','摸到手里时本轮威力 +2','#ff7562'],
+ ice:['霜糖','这张牌自身点数减 2，最低到 1','#9cfaf6'],
+ scale:['轻羽','这张牌自身点数减半，向上取整','#61f7aa'],
+ heart:['糖衣','手里留着这张牌赢下这轮，回 1 根胡萝卜','#ff89be'],
+ ward:['藤甲','摸到手里打到结算时，给 1 护盾','#8ef991'],
+ light:['辉金','摸到手里时本轮上限和威力各 +1','#ffee74'],
+ rune:['月印','摸到手里时这张牌能多算 10 点，要爆牌就自动取消','#c0a5ff'],
+ prism:['棱镜','手里每有一种花色，这张牌就加 1 威力','#86fae8'],
+ root:['扎根','手牌至少有 3 张时，这张牌让上限 +3','#8acfff'],
+ thorn:['荆棘','摸到手里没爆牌却输了时，反伤赢家 1 根','#ff947d'],
+ wild:['极光','手牌点数刚好达到上限时，这张牌加 6 威力','#ffdf72']
 };
 const enchanted=Object.keys(ench);
 function card(r,s,e=''){
@@ -3049,36 +3049,36 @@ function card(r,s,e=''){
  return {r,s,e,v,ace:r===1||e==='rune'};
 }
 const ACTIVES=[
- ['开天窗','本轮上限+4。',7,p=>p.cap+=4],
- ['收割','本轮结算威力+4。',8,p=>p.pow+=4],
- ['挖地道','上限+2，再获1护盾。',8,p=>{p.cap+=2;p.block++}],
- ['双响炮','上限与结算威力各+2。',8,p=>{p.cap+=2;p.pow+=2}],
- ['借月光','把末张的点数改为灵活的1或11。',7,p=>change(p,-1,1,true)],
- ['瘦身术','最大那张按1点计算，威力+2。',6,p=>{change(p,largest(p),1);p.pow+=2}],
- ['落袋','移除末张牌，结算威力+3。',6,p=>{p.hand.pop();p.pow+=3}],
- ['回炉','用随机新牌替换末张，上限+3。',6,(p,d)=>{p.hand.pop();p.hand.push(d());p.cap+=3}],
- ['新气象','把整手牌换成两张新牌，威力+3。',6,(p,d)=>{p.hand=[d(),d()];p.pow+=3}],
- ['半价日','手中每张按点数减半向上取整，威力+4。',6,p=>{p.hand=p.hand.map(c=>({...c,v:Math.ceil(c.v/2)}));p.pow+=4}],
- ['分红','手中每张红牌提供2威力，再加1威力。',6,p=>p.pow+=1+2*p.hand.filter(c=>c.s%2).length],
- ['黑夜','每张黑牌令本轮上限+2，再加1上限。',6,p=>p.cap+=1+2*p.hand.filter(c=>!(c.s%2)).length],
- ['彩灯','手中每种花色各加1上限和1威力。',8,p=>{let k=colors(p.hand);p.cap+=k;p.pow+=k}],
- ['淬火','手中每张附魔牌令威力+2，另加1上限。',7,p=>{p.pow+=2*p.hand.filter(c=>c.e).length;p.cap++}],
- ['整队','让所有牌随首张花色，再加3威力。',6,p=>{p.hand=p.hand.map(c=>({...c,s:p.hand[0].s}));p.pow+=3}],
- ['第二春','本轮先回复1根，威力+1。',8,p=>{p.heal++;p.pow++}],
- ['扎篱笆','本轮获2护盾。',8,p=>p.block+=2],
- ['倒刺','本轮获1护盾，输且没爆时反伤1根。',7,p=>{p.block++;p.spike++}],
- ['辣萝卜','本轮威力+2，获胜时额外造成1伤害。',8,p=>{p.pow+=2;p.dmg++}],
- ['大雾','让所有还在场的对手本轮威力−2。',6,p=>p.fog+=2],
- ['偷星','本轮所有对手威力−1，自己威力+2。',7,p=>{p.fog++;p.pow+=2}],
- ['袖里牌','额外加入一张3点的方块3，上限+3。',8,p=>{p.cap+=3;p.hand.push(card(3,3))}],
- ['折扇','把末张翻成灵活牌，可多计 10 点。若已是灵活牌，改为加 4 威力。',6,p=>{let i=p.hand.length-1,c=p.hand[i];if(c.ace)p.pow+=4;else p.hand[i]={...c,ace:true}}],
- ['磨刀','按当前手牌数量增加威力，最多+6。',6,p=>p.pow+=Math.min(6,p.hand.length)],
- ['逆风局','每缺1根胡萝卜，威力+1，至少+2。',8,p=>p.pow+=Math.max(2,9-p.hp)],
- ['避风港','最大牌减3点，最低1，获得1护盾。',7,p=>{let i=largest(p);change(p,i,Math.max(1,p.hand[i].v-3));p.block++}],
- ['替身','末张变成带藤甲的黑桃5，上限+3。',7,p=>{p.hand[p.hand.length-1]=card(5,0,'ward');p.cap+=3}],
- ['换星','将首张附魔换成极光，威力+2。',6,p=>{let c=p.hand[0];p.hand[0]=liveCard({...c,e:'wild'});p.pow+=2}],
- ['寻宝','新抽一张牌。若为附魔牌，额外加5威力，上限总加5。',7,(p,d)=>{let c=d();p.hand.push(c);p.cap+=5;if(c.e)p.pow+=5}],
- ['临界点','距离上限3点内则威力+6，否则上限+3。',9,(p,d,s)=>{if(s.limit-s.raw<=3)p.pow+=6;else p.cap+=3}]
+ ['开天窗','本轮上限 +4。',7,p=>p.cap+=4],
+ ['收割','本轮威力 +4。',8,p=>p.pow+=4],
+ ['挖地道','本轮上限 +2，再给 1 护盾。',8,p=>{p.cap+=2;p.block++}],
+ ['双响炮','本轮上限和威力各 +2。',8,p=>{p.cap+=2;p.pow+=2}],
+ ['借月光','把手牌最后那张的点数改成灵活的 1 或 11。',7,p=>change(p,-1,1,true)],
+ ['瘦身术','把手里当前点数最大那张牌改按 1 点算，威力 +2。',6,p=>{change(p,largest(p),1);p.pow+=2}],
+ ['落袋','把手牌最后那张去掉，这轮威力 +3。',6,p=>{p.hand.pop();p.pow+=3}],
+ ['回炉','从剩余牌堆摸一张新牌换掉手牌最后那张，上限 +3。',6,(p,d)=>{p.hand.pop();p.hand.push(d());p.cap+=3}],
+ ['新气象','把手里的牌全部换成剩余牌堆里的两张新牌，威力 +3。',6,(p,d)=>{p.hand=[d(),d()];p.pow+=3}],
+ ['半价日','把手里每张牌的点数减半并向上取整，威力 +4。',6,p=>{p.hand=p.hand.map(c=>({...c,v:Math.ceil(c.v/2)}));p.pow+=4}],
+ ['分红','这轮保底加 1 威力，手里每有一张红牌再加 2 威力。',6,p=>p.pow+=1+2*p.hand.filter(c=>c.s%2).length],
+ ['黑夜','这轮保底加 1 上限，手里每有一张黑牌再加 2 上限。',6,p=>p.cap+=1+2*p.hand.filter(c=>!(c.s%2)).length],
+ ['彩灯','手里每有一种花色，就加 1 上限和 1 威力。',8,p=>{let k=colors(p.hand);p.cap+=k;p.pow+=k}],
+ ['淬火','这轮保底加 1 上限，手里每张附魔牌加 2 威力。',7,p=>{p.pow+=2*p.hand.filter(c=>c.e).length;p.cap++}],
+ ['整队','让所有手牌都随第一张牌的花色，再加 3 威力。',6,p=>{p.hand=p.hand.map(c=>({...c,s:p.hand[0].s}));p.pow+=3}],
+ ['第二春','这轮结算扣胡萝卜前先回 1 根，威力 +1。',8,p=>{p.heal++;p.pow++}],
+ ['扎篱笆','这轮给 2 护盾。',8,p=>p.block+=2],
+ ['倒刺','这轮给 1 护盾，没爆牌却输了就反伤赢家 1 根。',7,p=>{p.block++;p.spike++}],
+ ['辣萝卜','这轮威力 +2，赢了多打对方 1 根。',8,p=>{p.pow+=2;p.dmg++}],
+ ['大雾','让还在场的对手这轮威力全部 −2。',6,p=>p.fog+=2],
+ ['偷星','这轮所有对手威力 −1，自己威力 +2。',7,p=>{p.fog++;p.pow+=2}],
+ ['袖里牌','这轮往手牌里多加一张 3 点的方块 3（不进牌堆），上限 +3。',8,p=>{p.cap+=3;p.hand.push(card(3,3))}],
+ ['折扇','把手牌最后一张翻成能多算 10 点的灵活牌；本来就是灵活牌的话，改成加 4 威力。',6,p=>{let i=p.hand.length-1,c=p.hand[i];if(c.ace)p.pow+=4;else p.hand[i]={...c,ace:true}}],
+ ['磨刀','手里现在有几张牌就加几点威力，最多 +6。',6,p=>p.pow+=Math.min(6,p.hand.length)],
+ ['逆风局','胡萝卜每少 1 根，威力 +1，保底至少 +2。',8,p=>p.pow+=Math.max(2,9-p.hp)],
+ ['避风港','手里当前点数最大的牌减 3 点，最低减到 1，再给 1 护盾。',7,p=>{let i=largest(p);change(p,i,Math.max(1,p.hand[i].v-3));p.block++}],
+ ['替身','把手牌最后那张临时变成带藤甲的黑桃 5，上限 +3。',7,p=>{p.hand[p.hand.length-1]=card(5,0,'ward');p.cap+=3}],
+ ['换星','把手牌第一张的附魔临时设为极光（原本没附魔也能加上），威力 +2。',6,p=>{let c=p.hand[0];p.hand[0]=liveCard({...c,e:'wild'});p.pow+=2}],
+ ['寻宝','本轮上限先 +5，再从剩余牌堆摸一张新牌；要是摸到带附魔的，额外加 5 威力。',7,(p,d)=>{let c=d();p.hand.push(c);p.cap+=5;if(c.e)p.pow+=5}],
+ ['临界点','手牌点数离上限只差 3 点以内就威力 +6，不然就上限 +3。',9,(p,d,s)=>{if(s.limit-s.raw<=3)p.pow+=6;else p.cap+=3}]
 ].map(([name,desc,value,use],i)=>({name,desc,value,use,id:'a'+(i+1),family:'主动',rarity:value>=8?3:value===7?2:1,draw:[7,8,28].includes(i)}));
 const ALL=PASSIVES.concat(ACTIVES,SCHOOL_SKILLS);
 const lookup=Object.fromEntries(ALL.map(k=>[k.id,k]));
@@ -3314,39 +3314,39 @@ function scoreRound(ps,round){
 
 // These IDs are part of the save format. Append new faces without reordering.
 const CAST=[
- {name:'小白',species:'白兔',line:'给我留根胡萝卜当夜宵嘛。'},
- {name:'红狐',species:'赤狐',line:'尾巴动一下，也算出千呀？'},
- {name:'阿浣',species:'浣熊',line:'看我的手，别看袖口。'},
- {name:'竹宝',species:'熊猫',line:'打完这把，咱们去烤笋吧！'},
- {name:'奶糖',species:'三花猫',line:'喵？你刚才藏了什么？'},
- {name:'雪团',species:'雪狐',line:'嘘，听听牌落桌的声音。'},
- {name:'栗子',species:'松鼠',line:'萝卜也能存起来过冬吗？'},
- {name:'小葵',species:'柴犬',line:'再来一张！我手气超好！'},
- {name:'桃桃',species:'垂耳兔',line:'耳朵替我挡牌？哪有呀！'},
- {name:'星砂',species:'蓝猫',line:'今夜的幸运花色是梅花。'}
+ {name:'小白',species:'白兔',line:'打完留根胡萝卜给我当夜宵行不行？'},
+ {name:'红狐',species:'赤狐',line:'尾巴晃一下也算出千吗？你猜猜看。'},
+ {name:'阿浣',species:'浣熊',line:'看牌呀，老盯着我袖口干嘛。'},
+ {name:'竹宝',species:'熊猫',line:'别紧张，打完这局一起去吃烤竹笋。'},
+ {name:'奶糖',species:'三花猫',line:'喵，手缩那么快，刚才藏了什么？'},
+ {name:'雪团',species:'雪狐',line:'站那么近干嘛……别出声，听牌落桌的声音。'},
+ {name:'栗子',species:'松鼠',line:'要是胡萝卜也能存起来过冬就好了。'},
+ {name:'小葵',species:'柴犬',line:'再来一张！我觉得这把手气肯定行。'},
+ {name:'桃桃',species:'垂耳兔',line:'耳朵挡着牌了？没有吧，它本来就垂下来的。'},
+ {name:'星砂',species:'蓝猫',line:'猜今晚哪门花色最顺？我觉得是梅花。'}
 ];
 // Public tells and private decision weights share a CAST index, not a seat.
 // "caught" and "fooled" are spoken only after the human commits to a check.
 const RIVAL_STYLES=[
- {title:'自由搭配',hint:'看手里的牌选招，没固定套路。',caught:'夜宵少了两根！',fooled:'我在数萝卜呢！'},
- {title:'诱敌',hint:'常故意露出牌角，骗你先抓空。',path:'f7',favorites:['f7a','f7c'],
-  bait:.23,loud:.94,watch:-.04,caught:'尾巴露了！',fooled:'上钩啦！'},
- {title:'换袖',hint:'袖牌能换高分就敢出手，很少虚晃。',path:'f7',favorites:['f7b','f4c','p45'],
-  bait:-.05,watch:.05,sleeve:true,caught:'袖口开了！',fooled:'看错手啦！'},
- {title:'铁壁',hint:'偏爱护盾和回血，怕爆牌，收手早。',path:'f5',family:'守护',favorites:['a3','a16','a17'],
-  bait:-.035,watch:-.1,guard:true,caught:'笋钱没了…',fooled:'我挠痒呢！'},
- {title:'盯梢',hint:'最爱抓千，尤其盯着反复动手的人。',path:'f6',favorites:['f3a','f6a','p71'],
-  bait:-.025,watch:.38,vigilant:true,caught:'好眼力喵！',fooled:'猫爪会骗你！'},
- {title:'听牌',hint:'爱用掌中镜探路，出手时动静很轻。',path:'f3',favorites:['p36','p40','f3a'],
-  bait:-.025,watch:.12,peek:true,caught:'听见了？',fooled:'只是风声。'},
- {title:'囤粮',hint:'两张牌能赚金就爱停，逛夜市会留钱。',path:'f2',favorites:['f2c','f6c','p28'],
-  bait:-.03,watch:-.05,saveGold:true,caught:'亏大了！',fooled:'赚到啦！'},
- {title:'追牌',hint:'敢赌下一张，尤其爱用二枚腰。',path:'f1',favorites:['p13','p30','a24'],
-  bait:-.02,watch:.08,chase:true,caught:'手太快啦！',fooled:'嘿嘿，猜错！'},
- {title:'藏拙',hint:'爱用轻微动作当诱饵，很少主动抓人。',path:'f7',favorites:['f7a','a18','p73'],
-  bait:.13,loud:.08,watch:-.32,caught:'耳朵抖了…',fooled:'耳朵痒嘛！'},
- {title:'集彩',hint:'爱买附魔包，常换袖牌凑不同花色。',path:'f4',favorites:['p09','p29','p32','p48','a13'],
-  bait:-.015,watch:.02,colors:true,caught:'星星溜了！',fooled:'月光晃眼？'}
+ {title:'自由搭配',hint:'摸到什么牌就配什么招，没有固定套路。',caught:'完了，夜宵少两根。',fooled:'我在数萝卜呢，你急什么呀。'},
+ {title:'诱敌',hint:'经常故意露出一点牌角，就等你忍不住去抓。',path:'f7',favorites:['f7a','f7c'],
+  bait:.23,loud:.94,watch:-.04,caught:'哎呀，尾巴没藏住。',fooled:'真上钩啦？'},
+ {title:'换袖',hint:'袖牌能换到好点数才肯出手，很少白晃动作。',path:'f7',favorites:['f7b','f4c','p45'],
+  bait:-.05,watch:.05,sleeve:true,caught:'糟了，袖口露出来了吧。',fooled:'看错手啦，牌没动。'},
+ {title:'铁壁',hint:'特别爱拿护盾和回血，怕爆牌，停手都很早。',path:'f5',family:'守护',favorites:['a3','a16','a17'],
+  bait:-.035,watch:-.1,guard:true,caught:'这下烤笋钱没了……',fooled:'我刚只是痒，挠了一下。'},
+ {title:'盯梢',hint:'最爱抓千，谁要是反复有小动作她盯得最死。',path:'f6',favorites:['f3a','f6a','p71'],
+  bait:-.025,watch:.38,vigilant:true,caught:'行啊，眼睛这么尖喵。',fooled:'吓你的喵，根本没换。'},
+ {title:'听牌',hint:'爱用掌中镜提前看牌，出手时动静特别轻。',path:'f3',favorites:['p36','p40','f3a'],
+  bait:-.025,watch:.12,peek:true,caught:'这都被你听见了？',fooled:'只是风吹的，别一惊一乍。'},
+ {title:'囤粮',hint:'起手两张能赚金就爱停，逛夜市也舍不得花钱。',path:'f2',favorites:['f2c','f6c','p28'],
+  bait:-.03,watch:-.05,saveGold:true,caught:'亏大了这把！',fooled:'哈哈，白赚一笔。'},
+ {title:'追牌',hint:'特别敢赌下一张，二枚腰拿起来就用。',path:'f1',favorites:['p13','p30','a24'],
+  bait:-.02,watch:.08,chase:true,caught:'哎哟，手一快露馅了！',fooled:'嘿嘿，猜错了吧！'},
+ {title:'藏拙',hint:'喜欢用特别轻的小动作当幌子，自己很少主动抓人。',path:'f7',favorites:['f7a','a18','p73'],
+  bait:.13,loud:.08,watch:-.32,caught:'唔，耳朵刚才自己抖了一下……',fooled:'真的是耳朵痒了呀。'},
+ {title:'集彩',hint:'爱买附魔包，也常拿袖牌换来换去凑花色。',path:'f4',favorites:['p09','p29','p32','p48','a13'],
+  bait:-.015,watch:.02,colors:true,caught:'哎呀，星星溜走了。',fooled:'看花眼了吧？'}
 ];
 function rivalStyle(id){
  return Number.isInteger(id)&&RIVAL_STYLES[id]||RIVAL_STYLES[0];
@@ -3470,59 +3470,59 @@ const VISITS=(()=>{
  const tip=p=>small(p)>big(p)?3:2;
  const shine=p=>Math.min(6,Math.max(2,inked(p).length));
  return [
-  visit('双影戏','幕布上的牌多出一道影子。兔爷抖抖长耳，等你开口。','star',
-   option('留小影','获得2金币。若 A～7 超过牌堆一半，改为3金币。',p=>2+tip(p)*2,p=>{const n=tip(p);p.coins+=n;return '获得'+n+'金币'}),
-   option('留大影','下轮上限+1，每张 8～K 再+1，合计最多+7。',p=>shade(p)+(p.hp<=3?3:0),p=>next(p,shade(p)))),
-  visit('磨坊停工','石磨卡住了。田鼠招呼你把最厚的那张牌塞进去。','blade',
-   option('磨成粉','删去一张最高牌阶的牌，仅剩5张则下轮上限+3。',p=>4+6*high(p),p=>p.pile.length>5?cut(p,extreme(p.pile,c=>c.r)):next(p,3)),
-   transform('压成饼','最高牌阶的一张牌随机变为 A～7，保留花色和附魔，遵守禁牌。',p=>5+3*high(p),p=>reroll(p,extreme(p.pile,c=>c.r),0))),
-  visit('深夜汤铺','汤锅咕嘟冒泡，掌勺的大婶偷偷往你碗里添了一勺。','veg',
-   option('多加菜','回复2根胡萝卜。满血时改为下轮威力+2。',p=>p.hp===9?3:p.hp===8?7:9,p=>p.hp<9?feed(p,2):next(p,0,2)),
-   option('多加辣','下轮威力+3，护盾+1。',p=>p.hp<4?7:8,p=>next(p,0,3,1))),
-  visit('月亮井','井里的月亮缺了一角，缺口恰好有张牌那么大。','gem',
-   option('借月光','随机一张无附魔的非 A 牌获得月印。没有则下轮上限+4。',p=>7-2*rich(p),p=>ink(p,nonAce,'rune',q=>next(q,4))),
-   transform('摘月亮','随机一张 8～K 变为 A～7，保留花色和附魔，遵守禁牌。没有大牌则下轮威力+4。',p=>big(p)?5+3*high(p):8,p=>big(p)?reroll(p,pick(p.pile.filter(c=>c.r>=8)),0):next(p,0,4))),
-  visit('风箱铺','炉火刚旺，铁匠伸出两只手。一只通红，一只冰凉。','bolt',
-   option('过火','随机一张无附魔的红牌获得焰心。没有则下轮威力+3。',p=>5+3*plain(p).filter(red).length/p.pile.length,p=>ink(p,red,'fire',q=>next(q,0,3))),
-   option('淬水','随机一张无附魔的黑牌获得天穹。没有则下轮上限+3。',p=>6+3*high(p),p=>ink(p,c=>!red(c),'sky',q=>next(q,3)))),
-  visit('鼹鼠当铺','掌柜翻了半天账本，指着一行小字说还有赎回的余地。','veg',
-   option('押萝卜','付1根，下轮威力+7。只剩1根时免付，改为+3。',p=>p.hp>=6?8:4,p=>{if(p.hp===1)return next(p,0,3);p.hp--;return '支付1根，'+next(p,0,7)}),
-   option('赎旧物','下轮上限+2，回复1根胡萝卜。',p=>p.hp<9?8:3,p=>feed(p,1)+'，'+next(p,2))),
-  visit('夜班邮局','两封寄给你的信压在窗台上，邮差说只够付一封的邮费。','book',
-   option('红信封','牌堆加入一张无附魔的红心5，下轮护盾+1。',p=>5+(p.hp<=3?2:0),p=>{p.pile.push({r:5,s:1,e:''});return '加入♥5，'+next(p,0,0,1)}),
-   option('黑信封','牌堆加入一张无附魔的黑桃10，下轮威力+3。',p=>7-3*high(p),p=>{p.pile.push({r:10,s:0,e:''});return '加入♠10，'+next(p,0,3)})),
-  visit('擂台叫阵','台下一阵锣响，獾教练把两副拳套扔到了你脚边。','crown',
-   option('乘胜追击','下轮威力+2，每连胜一轮再+2，合计最多+8。',p=>4+2*p.streak,p=>next(p,0,Math.min(8,2+2*p.streak))),
-   option('护住下巴','下轮上限+3，护盾+1。',p=>p.hp<=4?9:7,p=>next(p,3,0,1))),
-  visit('印刷车间','铅字盘滚得满地都是，师傅让你捡出印得最多的那一枚。','book',
-   option('彩印','为一张无附魔牌附上棱镜，优先选牌堆中最常见的牌阶。都已附魔则下轮威力+4。',p=>4+largest(p)+variety(p)*.45,p=>{const a=plain(p);return a.length?stamp(p,extreme(a,c=>count(p,c.r)),'prism'):next(p,0,4)}),
-   option('裁白边','随机删一张无附魔牌，下轮威力+2。删不了则+4。',p=>5+3*rich(p),p=>{let a=plain(p);return p.pile.length>5&&a.length?cut(p,pick(a))+'，'+next(p,0,2):next(p,0,4)})),
-  visit('谜箱魔术','狐狸把红布一掀，箱子里露出两层夹板。','star',
-   option('摸上层','下轮每张附魔牌提供1威力，最少+2，最多+6。',p=>1.6*shine(p),p=>next(p,0,shine(p)) ),
-   option('摸下层','随机一张无附魔牌获得辉金。都已附魔则下轮上限和威力各+2。',p=>5+2*rich(p),p=>ink(p,()=>true,'light',q=>next(q,2,2)))),
-  visit('捞星喵','黄帽小猫甩起了鱼竿，海星和你的帽子一起落在甲板上。','star',
-   transform('捡海星','随机一张 A～7 变为 8～K，保留花色和附魔，遵守禁牌。没有小牌则下轮上限+5。',p=>small(p)?7-4*high(p):8,p=>small(p)?reroll(p,pick(p.pile.filter(c=>c.r<=7)),1):next(p,5)),
-   option('捡帽子','回复1根胡萝卜，下轮护盾+1。',p=>p.hp<9?8:4,p=>feed(p,1)+'，'+next(p,0,0,1))),
-  visit('篱笆破洞','一串小脚印穿过菜地，最后消失在篱笆的破洞里。','ward',
-   option('编藤条','随机一张无附魔牌获得藤甲。都已附魔则下轮护盾+2。',p=>p.hp<6?9:7,p=>ink(p,()=>true,'ward',q=>next(q,0,0,2))),
-   option('种荆棘','随机一张无附魔牌获得荆棘，下轮威力+2。都已附魔则下轮威力+4。',p=>p.hp>=7?7:5,p=>inkAndBoost(p,'thorn',0,2))),
-  visit('寄存柜','旅馆只剩一格空柜，老板娘把钥匙转得哗哗响。','plus',
-   option('轻装上阵','牌堆比15张每少一张，下轮威力+1，保底+2，最多+6。',p=>Math.max(2,Math.min(6,15-p.pile.length))*1.5,p=>next(p,0,Math.max(2,Math.min(6,15-p.pile.length)))),
-   option('多背一包','牌堆每满4张下轮上限+1，最多+6。另加1威力。',p=>3+Math.min(6,Math.floor(p.pile.length/4)),p=>next(p,Math.min(6,Math.floor(p.pile.length/4)),1))),
-  visit('彩纸风车','四片扇叶各画了一种花色，风一吹就转成了彩虹。','gem',
-   option('迎风跑','牌堆每有一种花色，下轮威力+1。',p=>2*variety(p),p=>next(p,0,variety(p))),
-   option('放长线','最常见的牌阶每有一张，下轮上限+2，最多+8。',p=>Math.min(9,3*largest(p)),p=>next(p,Math.min(8,2*largest(p))))),
-  visit('街角相馆','相纸泡进药水，原本模糊的牌面渐渐变得清晰。','book',
-   option('冲印底片','随机一张无附魔的非 A 牌获得另一张牌的附魔。缺任一则下轮威力+3。',p=>targets(p).length?8:5,p=>{
+  visit('双影戏','幕布上的牌突然多出一道影子，拉皮影的兔爷抖抖耳朵问你要小影还是大影。','star',
+   option('留小影','得 2 金币。若 A～7 超过牌堆一半，改拿 3 金币。',p=>2+tip(p)*2,p=>{const n=tip(p);p.coins+=n;return '获得'+n+'金币'}),
+   option('留大影','下轮上限 +1，牌堆里每有 1 张 8～K 再 +1，最多加到 +7。',p=>shade(p)+(p.hp<=3?3:0),p=>next(p,shade(p)))),
+  visit('磨坊停工','石磨咔咔卡住了，田鼠指指你牌堆里最大那张牌，让你塞进去垫垫。','blade',
+   option('磨成粉','从牌堆里挑牌阶最大的一张直接删掉；只剩 5 张删不了时，改为下轮上限 +3。',p=>4+6*high(p),p=>p.pile.length>5?cut(p,extreme(p.pile,c=>c.r)):next(p,3)),
+   transform('压成饼','把牌堆里牌阶最大的一张随机变成 A～7，保留花色和附魔，跳过禁牌。',p=>5+3*high(p),p=>reroll(p,extreme(p.pile,c=>c.r),0))),
+  visit('深夜汤铺','汤锅一直在冒热气，掌勺的大婶顺手往你碗里多盛了一勺，问你要加菜还是加辣。','veg',
+   option('多加菜','回 2 根胡萝卜；满着的时候改为下轮威力 +2。',p=>p.hp===9?3:p.hp===8?7:9,p=>p.hp<9?feed(p,2):next(p,0,2)),
+   option('多加辣','下轮威力 +3，护盾 +1。',p=>p.hp<4?7:8,p=>next(p,0,3,1))),
+  visit('月亮井','井水里映着的月亮偏偏缺了一角，缺口大小跟一张牌差不多。','gem',
+   option('借月光','从牌堆里随机挑一张没附魔的非扑克 A 牌附上月印；没有的话，下轮上限 +4。',p=>7-2*rich(p),p=>ink(p,nonAce,'rune',q=>next(q,4))),
+   transform('摘月亮','从牌堆里随机把一张 8～K 变成 A～7，保留花色和附魔，跳过禁牌；没有大牌就下轮威力 +4。',p=>big(p)?5+3*high(p):8,p=>big(p)?reroll(p,pick(p.pile.filter(c=>c.r>=8)),0):next(p,0,4))),
+  visit('风箱铺','风箱呼呼吹着旺火，铁匠伸出两只手让你挑：要过火还是淬水？','bolt',
+   option('过火','从牌堆里随机挑一张没附魔的红牌附上焰心；没有就下轮威力 +3。',p=>5+3*plain(p).filter(red).length/p.pile.length,p=>ink(p,red,'fire',q=>next(q,0,3))),
+   option('淬水','从牌堆里随机挑一张没附魔的黑牌附上天穹；没有就下轮上限 +3。',p=>6+3*high(p),p=>ink(p,c=>!red(c),'sky',q=>next(q,3)))),
+  visit('鼹鼠当铺','掌柜翻了半天厚账本，指着角落一行小字跟你说，这东西其实还能赎回来。','veg',
+   option('押萝卜','付 1 根胡萝卜，下轮威力 +7；只剩 1 根就不收了，改为 +3。',p=>p.hp>=6?8:4,p=>{if(p.hp===1)return next(p,0,3);p.hp--;return '付了 1 根，'+next(p,0,7)}),
+   option('赎旧物','下轮上限 +2，回 1 根胡萝卜。',p=>p.hp<9?8:3,p=>feed(p,1)+'，'+next(p,2))),
+  visit('夜班邮局','窗台上压着两封寄给你的信，邮差数了数邮票说只够付一封的钱。','book',
+   option('红信封','牌堆里加入一张没附魔的红心 5，下轮护盾 +1。',p=>5+(p.hp<=3?2:0),p=>{p.pile.push({r:5,s:1,e:''});return '加入♥5，'+next(p,0,0,1)}),
+   option('黑信封','牌堆里加入一张没附魔的黑桃 10，下轮威力 +3。',p=>7-3*high(p),p=>{p.pile.push({r:10,s:0,e:''});return '加入♠10，'+next(p,0,3)})),
+  visit('擂台叫阵','台下一声锣响，獾教练顺手把两副拳套丢到你脚边。','crown',
+   option('乘胜追击','下轮威力 +2，之前每连胜一轮再 +2，最多加到 +8。',p=>4+2*p.streak,p=>next(p,0,Math.min(8,2+2*p.streak))),
+   option('护住下巴','下轮上限 +3，护盾 +1。',p=>p.hp<=4?9:7,p=>next(p,3,0,1))),
+  visit('印刷车间','铅字盘撒了一地，老师傅摆摆手让你帮他捡出印得最多那一枚。','book',
+   option('彩印','给牌堆里一张没附魔的牌附上棱镜，优先挑牌堆里最常见的牌阶；全都附过魔了就下轮威力 +4。',p=>4+largest(p)+variety(p)*.45,p=>{const a=plain(p);return a.length?stamp(p,extreme(a,c=>count(p,c.r)),'prism'):next(p,0,4)}),
+   option('裁白边','从牌堆里随机删一张没附魔的牌，下轮威力 +2；删不了就 +4。',p=>5+3*rich(p),p=>{let a=plain(p);return p.pile.length>5&&a.length?cut(p,pick(a))+'，'+next(p,0,2):next(p,0,4)})),
+  visit('谜箱魔术','狐狸一把掀开红布，木箱里露出上下两层夹板。','star',
+   option('摸上层','按现在牌堆里附魔牌的张数，下轮威力每张 +1，最少 +2，最多 +6。',p=>1.6*shine(p),p=>next(p,0,shine(p)) ),
+   option('摸下层','从牌堆里随机挑一张没附魔的牌附上辉金；全都附魔了就下轮上限和威力各 +2。',p=>5+2*rich(p),p=>ink(p,()=>true,'light',q=>next(q,2,2)))),
+  visit('捞星喵','戴黄帽的小猫一甩鱼竿，海星和你的帽子一块掉到甲板上。','star',
+   transform('捡海星','从牌堆里随机把一张 A～7 变成 8～K，保留花色和附魔，跳过禁牌；没有小牌就下轮上限 +5。',p=>small(p)?7-4*high(p):8,p=>small(p)?reroll(p,pick(p.pile.filter(c=>c.r<=7)),1):next(p,5)),
+   option('捡帽子','回 1 根胡萝卜，下轮护盾 +1。',p=>p.hp<9?8:4,p=>feed(p,1)+'，'+next(p,0,0,1))),
+  visit('篱笆破洞','菜地里留下一串小脚印，一路延伸到篱笆破掉的那个洞口。','ward',
+   option('编藤条','从牌堆里随机挑一张没附魔的牌附上藤甲；全都附魔了就下轮护盾 +2。',p=>p.hp<6?9:7,p=>ink(p,()=>true,'ward',q=>next(q,0,0,2))),
+   option('种荆棘','从牌堆里随机挑一张没附魔的牌附上荆棘，下轮威力 +2；全都附魔了就下轮威力 +4。',p=>p.hp>=7?7:5,p=>inkAndBoost(p,'thorn',0,2))),
+  visit('寄存柜','旅馆只剩最后一格空柜，老板娘手里把钥匙转得哗哗响。','plus',
+   option('轻装上阵','牌堆比 15 张每少一张，下轮威力 +1，保底 +2，最多 +6。',p=>Math.max(2,Math.min(6,15-p.pile.length))*1.5,p=>next(p,0,Math.max(2,Math.min(6,15-p.pile.length)))),
+   option('多背一包','牌堆每满 4 张下轮上限 +1，最多 +6，另加 1 威力。',p=>3+Math.min(6,Math.floor(p.pile.length/4)),p=>next(p,Math.min(6,Math.floor(p.pile.length/4)),1))),
+  visit('彩纸风车','四片扇叶各画了一门花色，夜风一吹就转成了一道彩虹。','gem',
+   option('迎风跑','牌堆里每有一种花色，下轮威力 +1。',p=>2*variety(p),p=>next(p,0,variety(p))),
+   option('放长线','牌堆里数量最多的那个牌阶每有一张，下轮上限 +2，最多 +8。',p=>Math.min(9,3*largest(p)),p=>next(p,Math.min(8,2*largest(p))))),
+  visit('街角相馆','相纸泡进药水里，原本糊成一片的牌面渐渐清亮起来。','book',
+   option('冲印底片','从牌堆里随机挑一张非扑克 A 的无附魔牌，把牌堆另一张牌的附魔抄给它；两边缺一就下轮威力 +3。',p=>targets(p).length?8:5,p=>{
      const pool=targets(p);
      if(!pool.length)return next(p,0,3);
      const c=pick(pool);
      return stamp(p,c,pick(donors(p,c)).e);
-   },'仅转印目标牌可用的附魔。'),
-   option('拍合照','若有两张牌的花色、牌阶和附魔完全相同，下轮威力+5，否则上限+3。',p=>duplicate(p)?9:5,p=>duplicate(p)?next(p,0,5):next(p,3),'牌种和牌面也要相同。')),
-  visit('雨后菜圃','雨停了，泥地上冒出一截亮晶晶的胡萝卜尖。','veg',
-   option('拔萝卜','回复1根，再按每缺2根下轮威力+1，额外再+1。',p=>p.hp<9?9-p.hp*.35:2,p=>feed(p,1)+'，'+next(p,0,1+Math.floor((9-p.hp)/2))),
-   option('留种','随机一张无附魔牌获得糖衣，下轮上限+2。都已附魔则下轮上限+4。',p=>p.hp>=7?7:5,p=>inkAndBoost(p,'heart',2,0)))
+   },'只转印目标牌可用的附魔。'),
+   option('拍合照','要是牌堆里有两张牌花色、牌阶和附魔完全相同，下轮威力 +5，不然就上限 +3。',p=>duplicate(p)?9:5,p=>duplicate(p)?next(p,0,5):next(p,3),'牌种和牌面也要相同。')),
+  visit('雨后菜圃','雨刚停，湿泥地里冒出一截亮晶晶的胡萝卜尖。','veg',
+   option('拔萝卜','回 1 根，每缺 2 根胡萝卜下轮威力 +1，额外再 +1。',p=>p.hp<9?9-p.hp*.35:2,p=>feed(p,1)+'，'+next(p,0,1+Math.floor((9-p.hp)/2))),
+   option('留种','从牌堆里随机挑一张没附魔的牌附上糖衣，下轮上限 +2；全都附魔了就下轮上限 +4。',p=>p.hp>=7?7:5,p=>inkAndBoost(p,'heart',2,0)))
  ];
  function duplicate(p){return new Set(p.pile.map(marketCardKey)).size<p.pile.length}
 })();
@@ -3725,8 +3725,8 @@ function morphResult(c,r){return c.kind?{r,s:c.s,e:c.e||''}:{...c,r}}
 function morphCard(p,i,g){
  const old=p.pile[i], to=morphResult(old,pick(morphPool(p,g)));
  p.pile=p.pile.map((c,j)=>j===i?to:c);
- if(old.kind)return nameCard(old)+' 变为普通扑克 '+marketCardName(to)+'，保留花色和附魔';
- return (old.e?'保留'+ench[old.e][0]+'，':'')+nameCard(old)+' 变为 '+nameCard(to)+(old.r===to.r?'（点数未变）':'');
+ if(old.kind)return nameCard(old)+' 变成普通扑克 '+marketCardName(to)+'，保留花色和附魔';
+ return (old.e?'保留'+ench[old.e][0]+'，':'')+nameCard(old)+' 变成 '+nameCard(to)+(old.r===to.r?'（点数没变）':'');
 }
 function rollShop(p){
   // Existing cards may occur by chance, with no guaranteed copy slot.
@@ -3768,14 +3768,14 @@ function nextActiveIds(p){
 function shortEffect(p,id){
  const s=evalHand(p),t=lookup[id];
  if(id==='f7b'&&trickCD(p))return '千术冷却中';
- if(id==='f7b'&&!hasSleeve(p))return '袖牌不可用';
+ if(id==='f7b'&&!hasSleeve(p))return '袖牌眼下用不了';
  if(id==='f2b'&&p.hand.length<3)return '需要三张牌';
- if(required(id)>p.deck.length)return '余牌不足';
+ if(required(id)>p.deck.length)return '余牌不够';
  if(t.draw)return id==='a9'?'换两张牌':id==='a8'?'换牌 限+3':'抽牌 限+5';
  const x=preview(p,id)[0];
- if(!x)return '暂时不可用';
- if(x.bust)return '将会爆牌';
- return [x.raw!==s.raw?'点数'+signed(x.raw-s.raw):'',x.limit!==s.limit?'上限'+signed(x.limit-s.limit):'',x.bonus!==s.bonus?'威力'+signed(x.bonus-s.bonus):'',x.shield>s.shield?'盾+'+(x.shield-s.shield):'',x.attack?'敌−'+x.attack:'',x.hp>s.hp?'回血+'+(x.hp-s.hp):'',x.thorns>s.thorns?'反伤+1':'',x.damage>s.damage?'伤害+1':''].filter(Boolean).join(' ')||'本轮生效';
+ if(!x)return '暂时用不了';
+ if(x.bust)return '放了会爆牌';
+ return [x.raw!==s.raw?'点数'+signed(x.raw-s.raw):'',x.limit!==s.limit?'上限'+signed(x.limit-s.limit):'',x.bonus!==s.bonus?'威力'+signed(x.bonus-s.bonus):'',x.shield>s.shield?'盾+'+(x.shield-s.shield):'',x.attack?'敌−'+x.attack:'',x.hp>s.hp?'回血+'+(x.hp-s.hp):'',x.thorns>s.thorns?'反伤+1':'',x.damage>s.damage?'伤害+1':''].filter(Boolean).join(' ')||'这轮生效';
 }
 
 // The four seats share prices and transaction rules, never inventories.
@@ -3831,13 +3831,13 @@ function offersFor(p,shop,kind){
  if(kind==='event'){
   VISITS[shop.ev]?.choices.forEach((op,i)=>add(i,op.label,p.pile,op.rate(p)));
  }else if(kind==='skill'){
-  if(lookup[shop.skill]&&!p.skills.includes(shop.skill))add(0,'习得 '+lookup[shop.skill].name);
+  if(lookup[shop.skill]&&!p.skills.includes(shop.skill))add(0,'学会 '+lookup[shop.skill].name);
  }else if(kind==='refresh'){
-  add(0,'商品已刷新');
+  add(0,'商品刷新了');
  }else if(kind==='pack'||kind==='magic'||kind==='hybrid'&&p.blend){
   shop[kind]?.forEach((c,i)=>{
    const card=kind==='pack'?{...c,e:''}:{...c};
-   add(i,marketCardName(card)+' 加入牌堆',p.pile.concat(card));
+   add(i,marketCardName(card)+' 放进牌堆',p.pile.concat(card));
   });
  }else if(kind==='ban'){
   const low=morphPool(p,0),high=morphPool(p,1);
@@ -3854,11 +3854,11 @@ function offersFor(p,shop,kind){
   d.forEach((c,i)=>{
    if(!distinct[i])return;
    if(kind==='cut'){
-    if(d.length>KEEP)add(i,'移除 '+marketCardName(c),d.filter((_,j)=>i!==j));
+    if(d.length>KEEP)add(i,'删掉 '+marketCardName(c),d.filter((_,j)=>i!==j));
    }else if(kind==='morph'){
-    pools.forEach((ranks,group)=>add(i+'-'+group,marketCardName(c)+' 随机变为 '+(c.kind?'普通扑克 ':'')+(group?'8～K':'A～7'),d,0,{from:i,group,ranks}));
+    pools.forEach((ranks,group)=>add(i+'-'+group,marketCardName(c)+' 随机变成 '+(c.kind?'普通扑克 ':'')+(group?'8～K':'A～7'),d,0,{from:i,group,ranks}));
    }else d.forEach((q,k)=>{
-    if(distinct[k]&&i!==k)add(i+'-'+k,marketCardName(c)+' 复制为 '+marketCardName(q),d.map((x,j)=>i===j?{...q}:x));
+    if(distinct[k]&&i!==k)add(i+'-'+k,marketCardName(c)+' 复制成 '+marketCardName(q),d.map((x,j)=>i===j?{...q}:x));
    });
   });
  }
@@ -3953,12 +3953,12 @@ function botShop(p,lv){
 
 
 const KIT={
- sleeve:{name:'袖牌',hint:'用袖中牌换掉首张暗牌。'},
- drawtwo:{name:'二枚腰',hint:'从自己的牌堆摸两张，选一张入手，另一张放到牌底。'},
+ sleeve:{name:'袖牌',hint:'用袖子里的牌换掉第一张暗牌。'},
+ drawtwo:{name:'二枚腰',hint:'从自己牌堆摸两张选一张，另一张放回牌底。'},
  peek:{name:'掌中镜',hint:'偷看接下来最多三张牌。'},
- ghost:{name:'鬼手',hint:'普通要牌爆牌时，把刚摸的牌送回牌底。'}
+ ghost:{name:'鬼手',hint:'普通要牌摸爆时，把刚摸的那张送回牌底。'}
 };
-const CUES=['指尖在牌背上停了一下','手腕一翻，袖口动了动','手边闪过一小截牌角'];
+const CUES=['指尖在牌背上停了一下','手腕一翻，袖口动了动','手边一闪，露出一点牌角'];
 const CUELABEL=['轻微','可疑','明显'];
 function setupTurn(p){
  advanceTrick(p,2);
@@ -4078,7 +4078,7 @@ function settleMove(ps,m,who){
    p.deck.unshift(p.hand.pop());p.state='go';
   }else if(id==='drawtwo'&&p.seat)drawChoice(p,bestTwo(p));
  }
- const note=called?(NAMES[who]+(real?'抓中 · 罚你 2 根':'抓空 · 对方罚 1 根')):real?label+'成功':'无人抓千';
+ const note=called?(NAMES[who]+(real?'抓中 · 罚你 2 根':'抓空 · 对方罚 1 根')):real?label+'成了':'没人抓千';
  p.trail.push({label,who,real,clear});
  p.watchNote=note;
  return {called,real,who,clear,note,heat:p.heat-oldHeat,cd:p.cd};
@@ -4263,7 +4263,7 @@ function gallery(list,mode='',opt={}){
    let count=opt.unique?list.filter(q=>isTwin(q,c)).length:0;
    return mini(c,mode,i,{raw:opt.raw,sel:i===opt.sel,badge:count>1?'×'+count:''})
  }).join('');
- return `<div class="gallery ${opt.anim?'stagger':''}">${m||'<div class="sub">本轮牌已抽完</div>'}</div>`;
+ return `<div class="gallery ${opt.anim?'stagger':''}">${m||'<div class="sub">这轮牌已经抽完了</div>'}</div>`;
 }
 function summarizePile(p,d=p.pile){
  return `<div class="miniStats"><span>共 <b>${d.length}</b> 张</span><span>小牌 <b>${d.filter(c=>c.r<=5).length}</b></span><span>10 点牌 <b>${d.filter(c=>c.r>=10).length}</b></span><span>附魔 <b>${d.filter(c=>c.e).length}</b></span></div>`;
@@ -4272,10 +4272,10 @@ function stockPanel(view='all'){
  if(sheet!=='stock')returnSheet=sheet;
  prevPileView=view;
  const p=G.ps[0],live=G.phase==='play'||G.phase==='bots',cards=view==='left'&&live?sortPile(p.deck):p.pile;
- let tabs=live?`<div class="groups"><button data-act="allPile" class="tag ${view==='all'?'on':''}">全部 ${p.pile.length} 张</button><button class="tag ${view==='left'?'on':''}" data-act="drawPile">剩余 ${p.deck.length} 张</button></div>`:'';
+ let tabs=live?`<div class="groups"><button data-act="allPile" class="tag ${view==='all'?'on':''}">全部 ${p.pile.length} 张</button><button class="tag ${view==='left'?'on':''}" data-act="drawPile">还剩 ${p.deck.length} 张</button></div>`:'';
  let mods=gemSummary(cards);
- let line=live&&view==='left'?(hasSleeve(p)?'袖中 '+marketCardName(p.sleeve)+'，不在抽牌堆。':'')+(seesNext(p)?'已知牌序 '+p.deck.slice(-(p.seen||1)).reverse().map(marketCardName).join('、'):''):'';
- sheetOpen('stock','我的牌堆',tabs+(line?'<div class="sub">'+line+'</div>':'')+summarizePile(p,cards)+'<div class="scroll">'+gallery(cards)+mixedNotes(cards)+(mods?'<article class="paper">'+mods+'</article>':'')+'</div><div class="sub">小牌指 A 至 5，10 点牌指 10、J、Q、K。<br>每张牌独立附魔，同点数的牌互不影响。</div>',true,'book');
+ let line=live&&view==='left'?(hasSleeve(p)?'袖中 '+marketCardName(p.sleeve)+'，不在抽牌堆里。':'')+(seesNext(p)?'已知牌序 '+p.deck.slice(-(p.seen||1)).reverse().map(marketCardName).join('、'):''):'';
+ sheetOpen('stock','我的牌堆',tabs+(line?'<div class="sub">'+line+'</div>':'')+summarizePile(p,cards)+'<div class="scroll">'+gallery(cards)+mixedNotes(cards)+(mods?'<article class="paper">'+mods+'</article>':'')+'</div><div class="sub">小牌指 A 到 5，10 点牌指 10、J、Q、K。<br>每张牌各算各的附魔，同点数的牌互不影响。</div>',true,'book');
 }
 function openDraft(){
  if(G.phase!=='round')return;
@@ -4291,8 +4291,8 @@ function draft(){
   return tile(lookup[o.id],'take'+i,more,pathBadge(lookup[o.id],p));
  }).join('');
  sheetOpen('draft','轮后奖励',`<div class="step"><b>1　选技能</b><span>2　逛商店</span></div>
- <div class="scroll rewardList">${d||'<div class="sub">技能已学完，可以直接去夜市。</div>'}</div>
- <div class="prefLine"><small>可只拿技能，附魔限一张</small>${preferenceButton(p)}</div>
+ <div class="scroll rewardList">${d||'<div class="sub">技能都学完了，直接去夜市吧。</div>'}</div>
+ <div class="prefLine"><small>可以只拿技能不附魔，要附魔只能选一张牌</small>${preferenceButton(p)}</div>
  <div class="actions draftBar">${key('redraw','换一批 ×'+G.refresh,'','',G.refresh<1||!d)}${key('pile','看牌堆','','book')}${key('passRewards','跳过奖励','pass')}</div>`,false,'gem');
 }
 function choose(i){
@@ -4309,17 +4309,17 @@ function selectGem(){
  const score=items=>items.filter(a=>canImbue(a.c,o.e)).length;
  const buildGroup=(items,title,tag)=>items.length?`<section class="gemField ${tag}"><div class="gemLine"><b>${title}</b><span>${items.length} 张</span></div><div class="gallery">${grid(items)}</div></section>`:'';
  const invalid=slots.length-score(slots);
- const guide=!score(slots)?'没有可附魔的牌，原有效果都会保留。':!score(blank)?'没有可用的空白牌。可只拿技能，保留原附魔。':'点选一张牌，或直接只拿技能。';
- sheetOpen('gemPick','领取「'+t.name+'」',`<div class="gemGift" style="--tone:${info?.[2]||'#ffe281'}">${ico('gem')}<div><b>${info?info[0]+' · '+info[1]:'仅有技能'}</b><p>${guide}</p></div></div>
- <div class="scroll gemGrid" id="gemGrid">${buildGroup(blank,'未附魔','plain')}${buildGroup(marked,'已有附魔 · 替换前需确认','inked')}
- ${invalid?'<small class="sub">灰色牌已有相同附魔，或该效果对 A 无效。</small>':''}</div>
+ const guide=!score(slots)?'没有能附魔的牌了，原来的效果都会留着。':!score(blank)?'没有空白牌了。可以只拿技能，保留原来的附魔。':'点一张牌来附魔，或者直接只拿技能。';
+ sheetOpen('gemPick','领取「'+t.name+'」',`<div class="gemGift" style="--tone:${info?.[2]||'#ffe281'}">${ico('gem')}<div><b>${info?info[0]+' · '+info[1]:'只有技能'}</b><p>${guide}</p></div></div>
+ <div class="scroll gemGrid" id="gemGrid">${buildGroup(blank,'没附魔','plain')}${buildGroup(marked,'已有附魔 · 替换前要确认','inked')}
+ ${invalid?'<small class="sub">灰色的牌已有同款附魔，或者这效果对 A（或 1 点牌）没用。</small>':''}</div>
  <div id="gemReadout" class="gemReadout"></div>
  <div class="actions gemActions">${key('onlyTalent','只拿技能','jade','bolt')}<div id="gemConfirm"></div></div>`,true,'star');
  showTarget();
 }
 function showTarget(){
  const c=G.ps[0].pile[gemIdx],o=G.offers[rewardIdx],over=!!c?.e;
- $('gemReadout').innerHTML=c?`<b>${nameCard(c)}</b>　${over?ench[c.e][0]:'无附魔'} → <strong style="color:${ench[o.e][2]}">${ench[o.e][0]}</strong>　仅此 1 张`:'只拿技能会保留全部原附魔';
+ $('gemReadout').innerHTML=c?`<b>${nameCard(c)}</b>　${over?ench[c.e][0]:'无附魔'} → <strong style="color:${ench[o.e][2]}">${ench[o.e][0]}</strong>　只改这一张`:'只拿技能会保留所有原附魔';
  $('gemConfirm').innerHTML=key('takeGem',over?'查看替换':'技能＋附魔',over?'violet':'gold','gem',!c);
 }
 function markTarget(i){
@@ -4336,13 +4336,13 @@ function checkReward(){
  const o=G.offers[rewardIdx],c=G.ps[0].pile[gemIdx];
  if(!o||!canImbue(c,o.e))return;
  if(!c.e){finishGift('both');return}
- sheetOpen('overwrite','确认替换附魔',`<div class="scroll"><div class="compare">${mini(c)}<span>变为</span>${mini({...c,e:o.e})}</div>
- <div class="gemWarn">只替换这张 ${nameCard(c)} 的「${ench[c.e][0]}」。<br>其他牌的附魔全部保留。</div>
+ sheetOpen('overwrite','确认替换附魔',`<div class="scroll"><div class="compare">${mini(c)}<span>变成</span>${mini({...c,e:o.e})}</div>
+ <div class="gemWarn">只替换这张 ${nameCard(c)} 的「${ench[c.e][0]}」。<br>别的牌附魔全都留着。</div>
  <div class="paper">${bonus(c)}${bonus({...c,e:o.e})}</div></div>
  <div class="actions">${key('close','返回选牌')}${key('replaceGem','确认替换','red','gem')}</div>`,true,'gem');
 }
 function passConfirm(){
- sheetOpen('passGift','跳过本轮奖励？',`<p class="paper">不拿技能和附魔，直接去夜市。金币、牌堆和已有技能都保留。</p>
+ sheetOpen('passGift','要跳过这轮奖励吗？',`<p class="paper">不拿技能和附魔，直接去夜市。金币、牌堆和已有技能都留着。</p>
  <div class="actions">${key('close','返回选择')}${key('passYes','跳过奖励','gold','shop')}</div>`,true,'shop');
 }
 function giftAction(k){
@@ -4360,7 +4360,7 @@ function giftAction(k){
 function finishGift(mode){
  if(G.phase!=='draft')return;
  const p=G.ps[0],o=G.offers[rewardIdx],slot=mode==='both'?gemIdx:-1;
- let msg='已跳过奖励 · 牌堆与金币保留';
+ let msg='已跳过奖励 · 牌堆和金币保留';
  if(mode==='pass'){
   if(sheet!=='passGift')return;
   G.gained='';
@@ -4370,7 +4370,7 @@ function finishGift(mode){
   if(old?.e&&sheet!=='overwrite')return;
   if(!acquire(p,o,slot))return;
   G.gained=o.id;
-  msg='已学 '+lookup[o.id].name+' · '+(old?nameCard(old)+' 获得'+ench[o.e][0]:'附魔保留');
+  msg='已学 '+lookup[o.id].name+' · '+(old?nameCard(old)+' 获得'+ench[o.e][0]:'原本附魔保留');
  }
  if(!leavingTable(G))for(const q of G.ps.slice(1))if(q.hp>0){
   const choice=chooseBot(q,options(q),level);
@@ -4412,7 +4412,7 @@ function pathPicker(id){
  const favored=preferred.includes(x.id);
  const related=x.links.map(k=>lookup[k].name).join('、');
  sheetOpen('paths','技能偏好 · 可多选',`<div class="pathGrid">${row}<button data-act="clearPrefs" class="pathIndex" ${preferred.length?'':'disabled'}>${preferred.length?'恢复<br>自动':'自动<br>匹配中'}</button></div>
- <div class="sub">只提高后续抽取概率，不影响已有选项。<br>${ALL.length} 招自由混搭，不限搭配数量。</div>
+ <div class="sub">只调高后面抽取的概率，不影响当前的选项。<br>${ALL.length} 招自由混搭，想搭多少都行。</div>
  <div class="scroll pathReader" style="--tone:${x.tone}">
  <div class="pathFocus"><b>${ico(x.icon)} ${x.name} · ${x.style}${p.skills.includes(x.id)?' · 已学':''}</b><p>${x.desc}</p><div class="pathHand">${ranks}</div><small>${pathSummary(p,x)}</small></div>
  <div class="pathHint">${x.hint}</div><h4 class="pathLabel">关联招式</h4>${skills}<div class="pathHint">同时提高　${related}</div></div>
@@ -4468,11 +4468,11 @@ function previewGold(s){
 
 
 const vending={
- pack:['普通卡包','booster','三张选一张'],magic:['附魔卡包','foil','新牌自带附魔'],
+ pack:['普通卡包','booster','三张里挑一张'],magic:['附魔卡包','foil','新牌自带附魔'],
  hybrid:['异牌包','booster','麻将 · 牌九 · 塔罗'],
  cut:['删牌','scissors','每删一次涨 1 金'],morph:['变牌','gem','选区间，随机变'],
- ban:['变牌升级','gem',''],copy:['复制','copycard','整局限一次'],skill:['额外技能','bolt',''],
- refresh:['刷新','star','更换商品和卡包'],event:['奇遇','veg','']
+ ban:['变牌升级','gem',''],copy:['复制','copycard','整局限用一次'],skill:['额外技能','bolt',''],
+ refresh:['刷新','star','换一批货和卡包'],event:['奇遇','veg','']
 };
 function cash(n){return `<span class="coin">${ico('goldCoin')}${n}</span>`}
 function hybridShelf(p,s){
@@ -4498,7 +4498,7 @@ const morphBands=['A ~ 7','8 ~ K'];
 let banPair=[0,0];
 function banShelf(p,s){
  const lv=morphLevel(p),cost=price(p,s,'ban');
- const note=lv===4?'查看禁用牌阶':lv===3?'低区再禁 1 种':'两区各禁 1 种';
+ const note=lv===4?'查看禁掉的牌阶':lv===3?'低区再禁 1 种':'两区各禁 1 种';
  return `<button class="banShelf ${cost>p.coins&&lv<4?'short':''}" data-act="shop-ban">
  ${ico('gem')}<b>变牌升级 <em>${lv}/4</em></b><span>${note}</span>${lv===4?'<strong>满级</strong>':cash(cost)}</button>`;
 }
@@ -4512,16 +4512,16 @@ function showShop(message=''){
    if(kind==='refresh'&&p.blend)sub='异牌包不刷新';
    const spent=kind==='copy'&&p.copyUsed;
    let unavailable=spent||kind==='cut'&&p.pile.length<=KEEP||kind==='copy'&&p.pile.every(c=>isTwin(c,p.pile[0]));
-   if(unavailable)sub=spent?'本局次数已用完':kind==='cut'?'已达下限 5 张':'所有牌均相同';
+   if(unavailable)sub=spent?'这局用完了':kind==='cut'?'最少得留 5 张':'牌都一模一样了';
    return `<button data-act="shop-${kind}" class="shelf ${cost>p.coins?'short':''}" ${unavailable?'disabled':''}>
    ${ico(icon)}<b>${name}</b>${spent?'<span class="copySpent">0/1</span>':cash(cost)}<small>${sub}</small></button>`;
  }).join('');
  const free=ev?`<button data-act="shop-event" class="visit">${ico(ev.icon)}<span>奇遇 · ${ev.name}</span><b>免费</b></button>`:
- '<div class="visit visited">'+ico('star')+' 本轮奇遇已完成</div>';
- sheetOpen('shop','夜市商店',`<div class="wallet"><b>${cash(p.coins)}</b><span>本轮 +${p.income}</span>${preferenceButton(p)}</div>
+ '<div class="visit visited">'+ico('star')+' 这轮奇遇逛过了</div>';
+ sheetOpen('shop','夜市商店',`<div class="wallet"><b>${cash(p.coins)}</b><span>这轮 +${p.income}</span>${preferenceButton(p)}</div>
  <div class="scroll stall">${free}<div class="shelves">${hybridShelf(p,s)}${shelves}</div></div>
- <div class="purchaseLog" aria-live="polite">${message||'可以连续购买，买好再进下一轮。'}</div>
- <div class="actions">${key('pile','牌堆 '+p.pile.length,'','book')}${key('skipBuild',leavingTable(G)?'前往下桌':'进入下轮','jade','veg')}</div>`,false,'shop');
+ <div class="purchaseLog" aria-live="polite">${message||'钱够可以连着买，买好再进下一轮。'}</div>
+ <div class="actions">${key('pile','牌堆 '+p.pile.length,'','book')}${key('skipBuild',leavingTable(G)?'去下一桌':'进下一轮','jade','veg')}</div>`,false,'shop');
 }
 function pickPath(kind){
  if(G.phase!=='build'||!vending[kind])return;
@@ -4529,7 +4529,7 @@ function pickPath(kind){
  const p=G.ps[0],s=G.shop,back=key('backShop','回到商店'),ev=VISITS[s.ev];
  if(kind==='ban'){banPair=[0,0];return banPanel()}
  if(kind==='hybrid'&&(!p.blend||!s.hybrid?.length))return showShop();
- if(kind==='copy'&&p.copyUsed)return showShop('本局复制次数已用完。');
+ if(kind==='copy'&&p.copyUsed)return showShop('这局复制次数已经用光了。');
  const priceLine=`<div class="payline"><span>持有 ${cash(p.coins)}</span><span>花费 ${cash(price(p,s,kind))}</span></div>`;
  if(['skill','refresh'].includes(kind)){review(kind,'0');return}
  if(kind==='pack'||kind==='magic'||kind==='hybrid'){
@@ -4541,18 +4541,18 @@ function pickPath(kind){
    const note=p.pile.filter(d=>isTwin(c,d)).length;
    return `<button class="offerCard" data-act="want-${kind}-${i}">${mini(c,'',i,{raw:magic})}<div><b>${packLabel(c)}　${note?'已有 '+note+' 张':'新牌'}</b><p>${packDesc(c)}</p></div></button>`
  }).join('');
- const choice=full?'四张麻将、一张牌九、两张塔罗。':'三选一加入你的牌堆。';
- const rule=hybrid?'每轮只能买一张，刷新不会换牌。':magic?'附魔仅属于这张新牌。':'新牌无附魔。';
+ const choice=full?'四张麻将、一张牌九、两张塔罗。':'三选一放进你的牌堆。';
+ const rule=hybrid?'每轮限买一张，刷新不换这批牌。':magic?'附魔只跟着这张新牌。':'这张新牌没附魔。';
  sheetOpen('pick',vending[kind][0]+(full?' · 七选一':''),priceLine+`<div class="sub">${choice}${rule}</div><div class="scroll">${rows}</div>${back}`,true,vending[kind][1]);
  }else if(kind==='event'){
    if(!ev)return showShop();
    let opts=ev.choices.map((v,i)=>`<button class="option" data-act="want-event-${i}" style="--tone:${i?'#88efdc':'#ffcb70'}"><b>${v.label}</b><p>${visitDesc(p,v)}</p></button>`).join('');
    sheetOpen('pick','奇遇 · '+ev.name,`<div class="story">${ico(ev.icon)}<p>${ev.story}</p></div><p class="sub">${ico('veg')} ${p.hp}/9　牌堆 ${p.pile.length} 张　连胜 ${p.streak} 轮</p><div class="scroll">${opts}</div>${back}`,true,ev.icon);
  }else{
-   const title=kind==='cut'?'删掉哪一张？':kind==='morph'?'要改变哪张牌？':'先选要被替换的牌';
-   let sub=kind==='cut'?'删除一张。下次需 '+(4+p.cuts)+' 金币。':kind==='copy'?'整局限一次。选好后，再挑一张要复制的牌。':'选原牌，再选 A ~ 7 或 8 ~ K。区间内等概率抽取，保留花色和附魔。';
+   const title=kind==='cut'?'删掉哪一张？':kind==='morph'?'要改哪张牌？':'先挑要被替换的牌';
+   let sub=kind==='cut'?'删掉一张，下次要 '+(4+p.cuts)+' 金币。':kind==='copy'?'整局限用一次。选好要换掉的牌后，再挑一张用来照抄的模板牌。':'先选原牌，再选 A ~ 7 或 8 ~ K。区里每个数字概率一样，花色和附魔保留。';
    if(kind==='morph'&&p.blend)sub+='异牌会变成普通扑克。';
-   sheetOpen('pick',title,priceLine+`<div class="sub">${sub} 完全相同的牌叠放，每次仅改一张。</div>${summarizePile(p)}<div class="scroll">${gallery(p.pile,'from-',{unique:true})}</div>${back}`,true,vending[kind][1]);
+   sheetOpen('pick',title,priceLine+`<div class="sub">${sub} 一样的牌叠着放，每次只改一张。</div>${summarizePile(p)}<div class="scroll">${gallery(p.pile,'from-',{unique:true})}</div>${back}`,true,vending[kind][1]);
  }
 }
 // A whole range is one purchase target. Individual ranks are only tappable in the upgrade panel.
@@ -4581,17 +4581,17 @@ function banPanel(g,r){
  const pools=MORPHS.map((_,i)=>`<div class="banRange">${morphBand(p,i,true)}</div>`).join('');
  const next=!banPair[0]?'低区':!banPair[1]&&lv<3?'高区':'';
  const tag=next?'请选择'+next:'预览升级';
- const rule=max?'两区各剩 3 种，升级已满。':lv===3?'高区已剩 3 种，这次只选低区 1 种。':'每区点选 1 种禁用，每区至少保留 3 种。';
+ const rule=max?'两区都只剩 3 种，升满级了。':lv===3?'高区只剩 3 种，这次只选低区 1 种。':'每区各选 1 种禁掉，每边最少留 3 种。';
  const priceLine=max?'':`<div class="payline"><span>持有 ${cash(p.coins)}</span><span>升级 ${cash(cost)}</span></div>`;
  const apply=max?'':key('want-ban-'+banPair.join('-'),tag,'gold wide','',!!next);
- sheetOpen('pick','变牌升级 · '+lv+'/4',priceLine+`<div class="sub">${rule}<br>禁用仅影响你的变牌结果，整局有效。</div>
+ sheetOpen('pick','变牌升级 · '+lv+'/4',priceLine+`<div class="sub">${rule}<br>禁掉的牌只影响你的变牌结果，整局有效。</div>
  <div class="scroll">${pools}</div>
  <div class="actions">${key('backShop',max?'回到商店':'返回')}${apply}</div>`,true,'gem');
 }
 function morphSource(a,pool){
- if(a.kind)return `<div class="story">${mini(a)}<p><b>${nameCard(a)} 将变为普通扑克。</b>保留花色和附魔，失去异牌效果。付款后等概率抽取。</p></div>`;
- const same=pool.includes(a.r)?'，可能抽回原牌阶':'';
- return `<div class="story">${mini(a)}<p><b>${nameCard(a)}</b> 保留这张牌的花色和附魔。付款后等概率抽取${same}。</p></div>`;
+ if(a.kind)return `<div class="story">${mini(a)}<p><b>${nameCard(a)} 会变成普通扑克。</b>保留花色和附魔，异牌效果没了。付完钱在区里随机抽。</p></div>`;
+ const same=pool.includes(a.r)?'，也可能抽回原来的牌阶':'';
+ return `<div class="story">${mini(a)}<p><b>${nameCard(a)}</b> 会保留这张牌的花色和附魔，付完钱在区里随机抽新牌阶${same}。</p></div>`;
 }
 function pickSecond(idx){
  targetIdx=idx;
@@ -4603,7 +4603,7 @@ function pickSecond(idx){
  }
  const opts=offersFor(p,G.shop,'copy').filter(z=>String(z.arg).startsWith(idx+'-'));
  const c=opts.map(o=>mini(o.pile[idx],'want-copy-',o.arg)).join('');
- sheetOpen('second','选择复制模板',`<div class="story">${mini(a)}<p>${label} 将被替换。模板保留，${p.blend?'牌种、牌面、':''}点数、花色和附魔全部相同。</p></div><div class="scroll"><div class="gallery">${c}</div></div>${key('reselect','重选原牌')}`,true,'copycard');
+ sheetOpen('second','选择复制模板',`<div class="story">${mini(a)}<p>${label} 会被换掉。模板留着，${p.blend?'牌种、牌面、':''}点数、花色和附魔全一样。</p></div><div class="scroll"><div class="gallery">${c}</div></div>${key('reselect','重选原牌')}`,true,'copycard');
 }
 function review(kind,arg){
  const p=G.ps[0],s=G.shop,a=offersFor(p,s,kind).find(z=>String(z.arg)===arg);
@@ -4612,8 +4612,8 @@ function review(kind,arg){
  if(kind==='event'){
    const ev=VISITS[s.ev],e=ev.choices[+arg];
    body=`<div class="story">${ico(ev.icon)}<span><b>${e.label}</b><br>${visitDesc(p,e)}</span></div>`;
- }else if(kind==='skill')body=tile(lookup[s.skill])+'<p class="sub">立即习得，整局有效。此商品不含附魔。</p>';
- else if(kind==='refresh')body='<div class="story">'+ico('shop')+(p.blend?'更换普通卡包、附魔卡包和额外技能。异牌包、奇遇和删牌价格保持不变。':'更换两种卡包和额外技能。奇遇和删牌价格保持不变。')+'</div>';
+ }else if(kind==='skill')body=tile(lookup[s.skill])+'<p class="sub">买下立刻学会，整局有效。不带附魔。</p>';
+ else if(kind==='refresh')body='<div class="story">'+ico('shop')+(p.blend?'只刷新普通卡包、附魔卡包和额外技能，异牌包、奇遇和删牌价格都不会变。':'只刷新两种卡包和额外技能，奇遇和删牌价格都不会变。')+'</div>';
  else if(kind==='morph'){
    const [i,g]=arg.split('-').map(Number);
    body=morphSource(p.pile[i],a.ranks)+`<div class="banRange">${morphBand(p,g)}</div>`;
@@ -4621,31 +4621,31 @@ function review(kind,arg){
    const ranks=arg.split('-').map(Number);
    const lines=ranks.map((r,g)=>{
      const pool=morphPool(p,g).filter(k=>k!==r);
-     return `<div class="story"><p><b>${g?'高区':'低区'} · ${r?'禁用 '+RANK[r]:'保持不变'}</b>　每种 1/${pool.length}<br>可变为 ${pool.map(k=>RANK[k]).join('、')}</p></div>`;
+     return `<div class="story"><p><b>${g?'高区':'低区'} · ${r?'禁用 '+RANK[r]:'保持不变'}</b>　每种 1/${pool.length}<br>可变成 ${pool.map(k=>RANK[k]).join('、')}</p></div>`;
    }).join('');
-   body=lines+'<div class="sub">本局无法撤销。升级费用不包含变牌费用。</div>';
+   body=lines+'<div class="sub">确认后这局撤不回来，而且这笔升级费不包含变牌本身的费用。</div>';
  }
  else{
    const pack=kind==='pack'||kind==='magic'||kind==='hybrid',before=pack?null:p.pile[parseInt(arg)],after=kind==='cut'?null:pack?s[kind][+arg]:a.pile[parseInt(arg)];
    body=`<div class="compare">${before?mini(before):''}${before&&after?'<span>变成</span>':''}${after?mini(after,'',0,{raw:kind==='magic'}):''}</div>
-   <div class="summary">${a.desc}<br><small>牌堆 ${p.pile.length} 张　操作后 ${a.pile.length} 张</small>${kind==='cut'?'<br><small>下次删牌 '+(cost+1)+' 金币</small>':''}${kind==='copy'?'<br>将用掉本局唯一一次复制':''}</div>`;
-   if(kind==='hybrid')body+=`<div class="sub">${packDesc(after)}<br>购买后，本轮异牌包售罄。</div>`;
+   <div class="summary">${a.desc}<br><small>牌堆 ${p.pile.length} 张　操作后 ${a.pile.length} 张</small>${kind==='cut'?'<br><small>下次删牌 '+(cost+1)+' 金币</small>':''}${kind==='copy'?'<br>会用掉这局唯一一次复制':''}</div>`;
+   if(kind==='hybrid')body+=`<div class="sub">${packDesc(after)}<br>买下之后，这轮的异牌包就卖光了。</div>`;
  }
  const enough=cost<=p.coins;
  let tag=kind==='event'?'确认选择':enough?'支付 '+cost+' 金币':'还差 '+(cost-p.coins)+' 金币';
- sheetOpen('review',kind==='event'?VISITS[s.ev].name:'确认'+vending[kind][0],`<div class="scroll">${body}</div>${cost?'<div class="payline">当前 '+cash(p.coins)+(enough?'消费后 '+cash(p.coins-cost):'金币不足')+'</div>':''}
+ sheetOpen('review',kind==='event'?VISITS[s.ev].name:'确认'+vending[kind][0],`<div class="scroll">${body}</div>${cost?'<div class="payline">当前 '+cash(p.coins)+(enough?'消费后 '+cash(p.coins-cost):'金币不够')+'</div>':''}
  <div class="actions">${key('cancelReview','返回')}${key('commit-'+kind+'-'+arg,tag,'gold wide',cost?'goldCoin':'star',!enough)}</div>`,true,vending[kind][1]);
 }
 function doneShop(kind,arg){
  if(G.phase!=='build')return;
  if(kind==='skip'){
    if(G.shop.ev>=0){
-    sheetOpen('exitshop','还有一次免费奇遇',`<div class="story">${ico('star')}${VISITS[G.shop.ev].name}还没去，离开就会错过。</div><div class="actions">${key('backShop','留在商店')}${key('goNext','跳过奇遇','jade')}</div>`,true,'shop');return
+    sheetOpen('exitshop','还有一次免费奇遇',`<div class="story">${ico('star')}${VISITS[G.shop.ev].name}还没去逛呢，直接走就错过了。</div><div class="actions">${key('backShop','留在商店')}${key('goNext','跳过奇遇','jade')}</div>`,true,'shop');return
    }
    leaveMarket();return;
  }
  const p=G.ps[0],msg=purchase(p,G.shop,kind,arg);
- if(msg===null)return showShop('这件商品暂时无法购买。');
+ if(msg===null)return showShop('这件眼下还买不了。');
  save();showShop(msg);sound('buy');
 }
 function leaveMarket(){
@@ -4660,17 +4660,17 @@ function trickPanel(feedback=''){
  const cd=trickCD(p),wait=cd?'冷却 '+cd+' 步':'';
  const chip=`<div class="infoHeat"><span>嫌疑 <b>${p.heat}</b></span><div><i style="width:${p.heat}%"></i></div>${wait||'千术就绪'}</div>`;
  let signs=p.seen?'<div class="seen">'+ico('peek')+' 接下来　'+p.deck.slice(-p.seen).reverse().map(nameCard).join('　')+'</div>':'';
- const text=cd?'普通要牌、主动技能或异牌改牌减 1 步，换轮减 2 步。':'真招、假动作、抓千共用冷却。完美少 1 步，被抓多 1 步。';
+ const text=cd?'普通要牌、主动技能或异牌改牌减 1 步，换轮减 2 步。':'真招、假动作、抓千共用冷却。完美少等 1 步，被抓多等 1 步。';
  const stock=(id,desc,live,tag)=>`<button class="method ${live?'':'off'}" data-act="try-${id}" ${live?'':'disabled'}>
  ${ico(id)}<div><b>${KIT[id].name}</b><p>${desc}</p></div><small>${live?'CD '+trickCost(p,id):tag}</small></button>`;
- const fake=`<button class="method lure" data-act="feints" ${sneakOK(p,'soft')?'':'disabled'}>${ico('bluff')}<div><b>假动作</b><p>骗她抓空，她掉 1 根并冷却 2 步。</p></div><small>${wait||'CD 1'}</small></button>`;
+ const fake=`<button class="method lure" data-act="feints" ${sneakOK(p,'soft')?'':'disabled'}>${ico('bluff')}<div><b>假动作</b><p>骗她抓空，罚她 1 根并冷却 2 步。</p></div><small>${wait||'CD 1'}</small></button>`;
  let detail=hasSleeve(p)?nameCard(p.hand[0])+' 换 '+nameCard(p.sleeve)+'　'+(s.bust?'会爆牌':'点数 '+s.raw+' / '+s.limit+'，威力 '+s.power):KIT.sleeve.hint;
- let body=stock('sleeve',detail,sneakOK(p,'sleeve'),wait||'不可用')+
- stock('drawtwo','摸二选一，另一张放回牌底。',sneakOK(p,'drawtwo'),wait||'余牌不足')+
- stock('peek',KIT.peek.hint,sneakOK(p,'peek'),wait||'余牌不足')+
+ let body=stock('sleeve',detail,sneakOK(p,'sleeve'),wait||'用不了')+
+ stock('drawtwo','从自己牌堆摸两张选一张，另一张放回牌底。',sneakOK(p,'drawtwo'),wait||'余牌不够')+
+ stock('peek',KIT.peek.hint,sneakOK(p,'peek'),wait||'余牌不够')+
  stock('ghost',KIT.ghost.hint,false,wait||'爆牌触发')+fake;
- sheetOpen('moves','千术与假动作',chip+`<div class="sub moveTip">${feedback?'<b>'+feedback+'</b><br>':''}${text}${p.skills.includes('f7')&&!p.cheated?'<br>使用真招会失去藏花加成。':''}</div>${signs}<div class="scroll">${body}</div>
- <div class="sub">CD 表示行动步数。金区出手不会被抓，嫌疑达到 50 后真招多冷却 1 步。</div>
+ sheetOpen('moves','千术与假动作',chip+`<div class="sub moveTip">${feedback?'<b>'+feedback+'</b><br>':''}${text}${p.skills.includes('f7')&&!p.cheated?'<br>用真招会丢掉藏花加成。':''}</div>${signs}<div class="scroll">${body}</div>
+ <div class="sub">CD 表示还要等的步数。金区出手不会被抓，出手前嫌疑满 50 后真招多冷却 1 步。</div>
  <div class="actions">${key('moveRules','规则')}${key('rehearse','练手','','swiftpaw')}${key('close','回桌','jade')}</div>`,true,'bluff');
 }
 function moveHelp(){
@@ -4678,32 +4678,32 @@ function moveHelp(){
 }
 function sleightGuide(){
  return `<h3>用过千术，多久能再用？</h3><p>${cooldownHelp()}</p>
- <h3>看准金色区域再出手</h3><p>指针只走一遍。等指针中心进入金色区域，按空格或点「出手」。这样就算完美出手，谁也抓不到你。偏得越远，越容易被抓。没来得及按，就按偏得最远算。</p>
- <h3>四种千术怎么选？</h3><p>想换掉第一张暗牌，用「袖牌」跟它对调。想摸两张挑一张，用「二枚腰」，没选的放回牌底，选中的仍可能让你爆牌。想先看后面几张，用「掌中镜」，最多看三张。只有普通要牌摸爆了，才能用「鬼手」把刚摸的牌塞回牌底。</p>
- <h3>抓千，还是放她一马？</h3><p>冷却归零后，看到对手有小动作，就能选抓千或放过。抓对了，她这招作废，还要罚 2 根胡萝卜。要是她在演假动作，你就得罚 1 根。这笔账在本轮结束时算，护盾挡不住。等冷却回到 0，你还能再抓。没人抓的动作，亮牌时才揭晓真假。</p>
- <h3>先看看她平常怎么玩</h3><p>点对手头像能看她的习惯。红狐常故意露出牌角，桃桃更爱轻拨袖口。奶糖盯得紧，不妨演个假动作骗她抓空。习惯只是线索，这一回是真是假，还得你自己猜。</p>
- <h3>为什么我越来越容易被抓？</h3><p>指尖停了一下，嫌疑加 5 点。袖口晃了晃，加 10 点。露出牌角，加 17 点。一整轮没露破绽，嫌疑就减 15 点。对手只看桌上的动静、明牌、剩下的胡萝卜和之前抓千的结果。难度越高，她们越能记住你常用的假动作。「鬼神」出真招从不露破绽，亮牌时才会告诉你用了哪招。</p>`;
+ <h3>盯紧金色区域再出手</h3><p>指针只走一遍。等指针中心落进金色区域，按空格或点「出手」就是完美出手，谁也抓不到你。偏得越远越容易被抓，没来得及按就按偏得最远算。</p>
+ <h3>四种千术怎么选？</h3><p>想换掉第一张暗牌，用「袖牌」跟它对调。想摸两张挑一张，用「二枚腰」，没选的放回牌底，选中的依然可能让你爆牌。想先看后面几张，用「掌中镜」，最多看三张。只有普通要牌摸爆了，才能用「鬼手」把刚摸的牌塞回牌底。</p>
+ <h3>抓千，还是放她一马？</h3><p>冷却归零后，看到对手有小动作就能选抓千或放过。抓对了她这招作废，还要罚 2 根胡萝卜；要是她在演假动作，就轮到你罚 1 根。这笔账留在本轮结束时扣，护盾挡不住。等冷却回到 0 你还能再抓，没人抓的动作留到亮牌时揭晓真假。</p>
+ <h3>先看看她平常怎么玩</h3><p>点对手头像能看她的习惯。红狐常故意露点牌角出来，桃桃更爱轻拨袖口；奶糖盯得紧，倒可以演个假动作骗她抓空。不过习惯只是参考，这一回是真是假，还得你自己猜。</p>
+ <h3>为什么越来越容易被抓？</h3><p>指尖停一下加 5 点嫌疑，袖口晃一晃加 10 点，露出牌角加 17 点；整整一轮没露破绽，嫌疑就消退 15 点。对手只看桌上的动静、明牌、剩下的胡萝卜和之前抓千的结果来猜。难度越高，她们越能记住你常用的假动作。只有「鬼神」难度的对手出真招从不露破绽，到亮牌时才会告诉你用了哪招。</p>`;
 }
 function feintChoice(){
  const p=G.ps[0];
- sheetOpen('feints','演个假动作',`<div class="story">${ico('bluff')}<p>现在嫌疑 <b>${p.heat}</b>。动作越显眼，引人抓千的机会越大，代价是留下更多嫌疑。</p></div>
- <div class="scroll"><button class="method" data-act="playmove-soft">${ico('sleeve')}<div><b>轻拨袖口</b><p>动静小，较少引起警觉。</p></div></button>
- <button class="method lure" data-act="playmove-loud">${ico('bluff')}<div><b>故意露角</b><p>晃一下牌角，赌她们会抓空。</p></div></button></div>
- <div class="sub">假动作冷却 1 步。对手抓空冷却 2 步，其他人仍可抓你。</div>${key('moves','返回')}`,true,'bluff');
+ sheetOpen('feints','演个假动作',`<div class="story">${ico('bluff')}<p>现在嫌疑 <b>${p.heat}</b>。动作越显眼越容易引人抓千，代价是嫌疑涨得更多。</p></div>
+ <div class="scroll"><button class="method" data-act="playmove-soft">${ico('sleeve')}<div><b>轻拨袖口</b><p>动静很小，不容易让人起疑。</p></div></button>
+ <button class="method lure" data-act="playmove-loud">${ico('bluff')}<div><b>故意露角</b><p>故意露一点牌角，赌她们抓空。</p></div></button></div>
+ <div class="sub">假动作冷却 1 步。要是某个对手抓空了，她会冷却 2 步，其他人依然能抓你。</div>${key('moves','返回')}`,true,'bluff');
 }
 function moveReview(id){
  const p=G.ps[0];if(!sneakOK(p,id))return;
  let line='';
  if(id==='sleeve'){
   const s=switched(p);
-  line=`<div class="compare">${mini(p.hand[0],'',0,{raw:true})}<span>换成</span>${mini(p.sleeve,'',0,{raw:true})}</div><div class="summary">点数 ${s.raw} / ${s.limit}　${s.bust?'将爆牌！':'威力 '+s.power}</div>`
+  line=`<div class="compare">${mini(p.hand[0],'',0,{raw:true})}<span>换成</span>${mini(p.sleeve,'',0,{raw:true})}</div><div class="summary">点数 ${s.raw} / ${s.limit}　${s.bust?'会爆牌！':'威力 '+s.power}</div>`
  }
- sheetOpen('confirmmove',KIT[id].name,`<div class="scroll">${line}<div class="story">${ico(id)}<p>${KIT[id].hint}<br>冷却 ${trickCost(p,id)} 步，完美减 1。被抓会失效并罚 2 根。</p></div></div>
- <div class="sub">指针只扫一遍。进入金区时按空格或点「出手」。</div><div class="actions">${key('moves','返回')}${key('playmove-'+id,'开始计时','gold',id)}</div>`,true,id);
+ sheetOpen('confirmmove',KIT[id].name,`<div class="scroll">${line}<div class="story">${ico(id)}<p>${KIT[id].hint}<br>冷却 ${trickCost(p,id)} 步，完美少 1 步。被抓会失效并罚 2 根。</p></div></div>
+ <div class="sub">指针只走一遍，进金区时按空格或点「出手」。</div><div class="actions">${key('moves','返回')}${key('playmove-'+id,'开始计时','gold',id)}</div>`,true,id);
 }
 function ghostChoice(){
  const p=G.ps[0],d=p.hand.at(-1),s=evalHand(p,p.hand.slice(0,-1));
- sheetOpen('ghost','爆牌 · 发动鬼手？',`<div class="story">${mini(d,'',0,{raw:true})}<p>把 ${nameCard(d)} 塞回牌底，可回到 <b>${s.raw} / ${s.limit}</b> 点并继续。</p></div><div class="sub">金区内出手必定成功。冷却 ${trickCost(p,'ghost')} 步。若被抓，仍然爆牌并额外罚 2 根。</div><div class="actions">${key('giveUp','接受爆牌')}${key('playmove-ghost','开始计时','violet','ghost')}</div>`,false,'ghost');
+ sheetOpen('ghost','爆牌 · 发动鬼手？',`<div class="story">${mini(d,'',0,{raw:true})}<p>把 ${nameCard(d)} 塞回牌底，就能退回 <b>${s.raw} / ${s.limit}</b> 点继续打。</p></div><div class="sub">金区内出手一定成功。冷却 ${trickCost(p,'ghost')} 步；要是被抓照样爆牌，还得额外罚 2 根。</div><div class="actions">${key('giveUp','认下爆牌')}${key('playmove-ghost','开始计时','violet','ghost')}</div>`,false,'ghost');
 }
 function playerMove(id){
  if(KIT[id])return beginQte(id);
@@ -4718,9 +4718,9 @@ function askWatch(){
  const old=o.prior.slice(-3).map(h=>CUELABEL[h.signal]+(h.caught?'·真':'·假')).join('，');
  sheetOpen('watch',NAMES[m.seat]+'有小动作',`<div class="trace">${avatar(m.seat)}<div><b>${CUES[o.signal]}</b><p>动静${CUELABEL[o.signal]}　嫌疑 ${o.heat}</p></div></div>
  <div class="sub" style="color:#a2f1dc"><b>${style.title} · </b>${style.hint}</div>
- <div class="paper">明牌 ${o.visible} 点　剩 ${o.hp} 根胡萝卜<br>${o.repeated?'本轮已经动过一次手。':'这是本轮第一次动静。'}<p>近期查验　${old||'暂无记录'}</p></div>
- <div class="sub">抓中使对方千术失效，罚对方 2 根。若是假动作，罚自己 1 根。抓中冷却 1 步，抓空 2 步，和千术共用。</div>
- <div class="actions">${key('passWatch','放过')}${key('callWatch','抓千','gold','watch')}</div><button class="tag roundPass" data-act="quietWatch">本轮剩下的都放过</button>`,false,'watch');
+ <div class="paper">明牌 ${o.visible} 点　剩 ${o.hp} 根胡萝卜<br>${o.repeated?'这轮已经动过一次手了。':'这是这轮头一次有动静。'}<p>近期查验　${old||'暂无记录'}</p></div>
+ <div class="sub">抓中会让对面千术作废并罚她 2 根；要是假动作，就罚自己 1 根。抓中自己冷却 1 步，抓空冷却 2 步，和千术共用。</div>
+ <div class="actions">${key('passWatch','放过')}${key('callWatch','抓千','gold','watch')}</div><button class="tag roundPass" data-act="quietWatch">这轮剩下的都放过</button>`,false,'watch');
 }
 function startEnemyMove(p,id){
  const m=startMove(p,id,level),me=G.ps[0];
@@ -4734,12 +4734,12 @@ function finishEnemyMove(m,humanCall){
  G.pending=null;G.phase='bots';closeSheet();
  if(!r.clear){
   p.last=r.called?r.real?'被抓千':'骗抓成功':'小动作';
-  G.say=r.called?NAMES[who]+(r.real?'抓中 ':'抓空 ')+NAMES[p.seat]:NAMES[p.seat]+' · 无人查验';
+  G.say=r.called?NAMES[who]+(r.real?'抓中 ':'抓空 ')+NAMES[p.seat]:NAMES[p.seat]+' · 没人查验';
   if(who===0&&r.called){
    const style=rivalStyle(actorId(p.seat));
    G.say=NAMES[p.seat]+'「'+(r.real?style.caught:style.fooled)+'」';
   }
-  if(r.called)toast((who===0?'你':NAMES[who])+(r.real?'抓中！'+NAMES[p.seat]+'罚 2 根':'抓空！自己罚 1 根'));
+  if(r.called)toast((who===0?'你':NAMES[who])+(r.real?'抓中了！'+NAMES[p.seat]+'罚 2 根':'抓空了！自己罚 1 根'));
   sound(r.called?(who===0&&!r.real?'caught':'success'):'botCard');
  }else{p.last=m.id==='drawtwo'?'要牌':'看牌中';G.say=NAMES[p.seat]+' · '+p.last}
  paint();save();later(nextBot,r.called?940:360);
@@ -4753,7 +4753,7 @@ function motionKey(k){
   return true;
  }
  if(G.phase==='rescue'){
-  if(k==='giveUp'){closeSheet();G.phase='bots';G.say='等待揭晓';paint();save();later(nextBot)}
+  if(k==='giveUp'){closeSheet();G.phase='bots';G.say='等大家打完亮牌';paint();save();later(nextBot)}
   if(k==='playmove-ghost')playerMove('ghost');
   return true;
  }
@@ -4785,7 +4785,7 @@ function beginQte(id,restore=false){
  const config={id,dir,practice,duration:1390+Math.random()*240,hold:400,begin:0,hidden:0,frame:null};
  lane=config;
  const mode=practice?'千术练手':KIT[id].name;
- const lead=practice?'试一试，训练不会影响牌局':'只扫一遍，越靠近正中越安全';
+ const lead=practice?'随便试试手感，练手不影响牌局':'只走一遍，越靠正中越稳';
  sheetOpen('timing',mode,`<div class="focusLane"><div class="aimLabel">${ico('crit')} 金色区域内出手</div>
  <div class="laneSub">${lead}</div>${laneHTML(dir>0?0:1,dir)}
  <div class="legend"><span>危险</span><b>完美</b><span>危险</span></div></div>
@@ -4835,19 +4835,19 @@ function endSweep(t,timedOut=false){
  verdictSheet(v);
 }
 function verdictSheet(v){
- const perfect=v.error===0,grade=v.timedOut?'错过时机':perfect?'完美出千':v.error<.15?'漂亮':v.error<.42?'稍有偏差':v.error<.75?'破绽明显':'严重偏离';
+ const perfect=v.error===0,grade=v.timedOut?'错过时机':perfect?'完美出千':v.error<.15?'漂亮':v.error<.42?'偏了一点':v.error<.75?'破绽明显':'偏太远了';
  const practice=v.practice,two=v.id==='drawtwo'&&!v.called,peek=v.id==='peek'&&!v.called;
  const p=G.ps[0],s=evalHand(p);
  const side=(v.x<.5)===(v.dir>0)?'偏早':'偏晚';
- const detail=perfect?'命中金区 · 不留破绽':(v.timedOut?'未出手':side+' · 偏离中心 '+Math.ceil(Math.abs(v.x*100-50)*10)/10+'%')+(practice?'':'　嫌疑 +'+v.heat);
+ const detail=perfect?'命中金区 · 不留破绽':(v.timedOut?'没出手':side+' · 偏离中心 '+Math.ceil(Math.abs(v.x*100-50)*10)/10+'%')+(practice?'':'　嫌疑 +'+v.heat);
  let content='';
- if(practice)content='<div class="sub center">练习只看落点，不消耗任何机会。</div>';
+ if(practice)content='<div class="sub center">练习只看落点，不花任何机会。</div>';
  else if(peek){
    const cards=p.deck.slice(-p.seen).reverse();
    content=`<div class="gallery bigger">${cards.map(c=>mini(c,'',0,{raw:true})).join('')}</div><div class="center">从左往右抽，下一张是 ${nameCard(cards[0])}。</div>`;
  }else if(!two)content=`<div class="center">${s.bust?'爆牌':'点数 '+s.raw+' / '+s.limit+'　威力 '+s.power}</div>`;
  const head=practice?'练手结果':KIT[v.id].name+' · '+(v.called?'被抓住了':'得手');
- const note=practice?'':`<div class="resultRisk">被抓概率 <b>${v.risk}%</b><span>${v.called?NAMES[v.who]+'抓中 · 罚 2 根':v.risk===0&&!perfect?'安全 · 无人可查':v.note}</span></div>`;
+ const note=practice?'':`<div class="resultRisk">被抓概率 <b>${v.risk}%</b><span>${v.called?NAMES[v.who]+'抓中 · 罚 2 根':v.risk===0&&!perfect?'安全 · 没人可查':v.note}</span></div>`;
  sheetOpen(practice?'trial':'verdict',head,`<div class="scroll"><div class="focusLane ${perfect?'pure':v.called?'caught':''}"><div class="aimLabel">${perfect?ico('crit'):''}${grade}</div>
  <div class="laneSub">${detail}</div>${laneHTML(v.x,v.dir,true)}${note}</div>${content}${practice?'':'<div class="sub center">千术冷却 '+trickCD(p)+' 步 · 换轮恢复 2 步</div>'}</div>
  ${practice?'<div class="actions">'+key('endTrial','返回')+key('rehearse','再试一次','jade','swiftpaw')+'</div>':key('ackMove',two?'查看两张牌':p.state==='go'?'回牌桌':'继续','jade',two?'drawtwo':'veg')}
@@ -4867,8 +4867,8 @@ function chooseTwoSheet(){
  const p=G.ps[0],s=evalHand(p);
  const list=twoCandidates(p).map(({card:c,score:x},i)=>
  `<button class="takePair ${x.bust?'tooBig':''}" data-act="twocard${i}">${mini(c,'',0,{raw:true})}
- <span>${nameCard(c)}</span><b>${x.raw} / ${x.limit}</b><small>${x.bust?'选中会爆牌':'威力 '+x.power+(x.shield?' · 盾 '+x.shield:'')}</small><u>拿这张</u></button>`).join('');
- sheetOpen('two','二枚腰 · 挑一张',`<div class="sub center">现在 ${s.raw} / ${s.limit} 点　威力 ${s.power}</div><div class="pairGrid">${list}</div><div class="sub">下方显示拿牌后的结果。选中的牌加入手牌，另一张放回自己牌堆底，随后对手行动。</div>`,false,'drawtwo');
+ <span>${nameCard(c)}</span><b>${x.raw} / ${x.limit}</b><small>${x.bust?'选了会爆牌':'威力 '+x.power+(x.shield?' · 盾 '+x.shield:'')}</small><u>拿这张</u></button>`).join('');
+ sheetOpen('two','二枚腰 · 挑一张',`<div class="sub center">现在 ${s.raw} / ${s.limit} 点　威力 ${s.power}</div><div class="pairGrid">${list}</div><div class="sub">下面列出了拿牌后的结果。挑一张进手牌，另一张放回自己牌堆底，接着轮到对手。</div>`,false,'drawtwo');
 }
 function keepOne(i){
  if(G.phase!=='two')return;
@@ -4923,10 +4923,10 @@ function liveFooter(){
    const skill=lookup[id],desc=shortEffect(p,id),disabled=!meTurn||!canFire(p,id);
    return `<button class="quick" data-act="fire-${id}" ${disabled?'disabled':''}><b>${ico('bolt')} ${skill.name}</b><span>${desc}</span></button>`;
  }).join('');
- let quick=p.used?`<div class="quick spent">${ico('bolt')} 本轮已用 · ${lookup[p.used].name}</div>`:short;
- const sub=meTurn&&seesNext(p)?'下一张 '+marketCardName(p.deck.at(-1)):meTurn?(G.say&&G.say!=='轮到你了'?G.say:!left?'牌堆已空':(s.raw===s.limit?'已到上限':'距上限 '+(s.limit-s.raw)+' 点')+(s.raw>s.base?' · 可自动降点':'')):(G.say||'对手行动中');
+ let quick=p.used?`<div class="quick spent">${ico('bolt')} 这轮已用 · ${lookup[p.used].name}</div>`:short;
+ const sub=meTurn&&seesNext(p)?'下一张 '+marketCardName(p.deck.at(-1)):meTurn?(G.say&&G.say!=='轮到你了'?G.say:!left?'牌堆空了':(s.raw===s.limit?'刚好到上限':'离上限还差 '+(s.limit-s.raw)+' 点')+(s.raw>s.base?' · 可自动降点':'')):(G.say||'对手出牌中');
  $('announce').innerHTML=`<div class="meter ${s.bust?'over':''}"><span>点数 <b>${s.raw}</b></span><i></i><span>上限 <b>${s.limit}</b></span></div><div class="note">${s.bust?'爆牌　':''}${meTurn&&!seesNext(p)&&(!G.say||G.say==='轮到你了')&&left?mixLive(p)||livePath(p,s)||sub:sub}</div>`;
- $('footer').innerHTML=`<div class="quickInfo ${p.blend?'withMix':''}"><button data-act="drawPile">${ico('book')} 牌堆 ${left}/${p.pile.length}</button><button class="trickBtn" data-act="moves" ${!meTurn?'disabled':''}>${ico('bluff')} 千术 ${trickCD(p)?'CD '+trickCD(p):'就绪'}</button>${p.blend?shiftButton(p,meTurn):''}<div>${left?'爆牌率 <b class="'+(risk>=50?'redNum':'')+'">'+risk+'%</b>':'牌堆已空'}</div></div>
+ $('footer').innerHTML=`<div class="quickInfo ${p.blend?'withMix':''}"><button data-act="drawPile">${ico('book')} 牌堆 ${left}/${p.pile.length}</button><button class="trickBtn" data-act="moves" ${!meTurn?'disabled':''}>${ico('bluff')} 千术 ${trickCD(p)?'CD '+trickCD(p):'就绪'}</button>${p.blend?shiftButton(p,meTurn):''}<div>${left?'爆牌率 <b class="'+(risk>=50?'redNum':'')+'">'+risk+'%</b>':'牌堆空了'}</div></div>
  <div class="quickbar">${quick}<button class="allskills" data-act="skill">全部<br>技能</button></div>
  <div class="actions">${key('hit',left?'要牌':'抽空','jade','plus',!meTurn||!left)}${key('stand','停牌','red','ward',!meTurn)}</div>`;
 }
@@ -4935,19 +4935,19 @@ function castCheck(id){
  if(G.phase!=='play'||!canFire(p,id))return;
  let t=lookup[id],s=preview(p,id)[0];
  if(!t.draw&&!s.bust&&id!=='f7b'&&id!=='f6b'){human(id);return}
- let label=t.draw?'将随机抽牌，可能爆牌。':s.bust?'发动后将爆牌！':(id==='f7b'?'将触发千术冷却并换入 '+nameCard(p.sleeve):'将从本轮收入中扣除 2 金')+'。最终威力 '+s.power+'。';
+ let label=t.draw?'这招会随机抽牌，小心摸爆。':s.bust?'一放就会爆牌！':(id==='f7b'?'会算一次千术冷却，换上 '+nameCard(p.sleeve):'会从这轮收入里扣掉 2 金')+'。最终威力 '+s.power+'。';
  sheetOpen('risky',t.name,`<div class="paper"><p>${t.desc}</p><small style="color:#ffb690">${label}</small></div><div class="actions">${key('close','取消')}${key('use-'+id,'确认发动','violet','bolt')}</div>`,true,'bolt');
 }
 function activeMenu(){
  const p=G.ps[0],ks=nextActiveIds(p),off=G.phase!=='play'||p.used;
  const list=ks.map(id=>{
    const t=lookup[id],s=preview(p,id)[0];
-   const label=!s?id==='f2b'?'至少需要三张牌':id==='f7b'?trickCD(p)?'千术冷却中':'袖牌不可用':'剩余牌不足':t.draw?'抽牌结果随机':s.bust?'发动后会爆牌':`点数 ${s.raw} / 上限 ${s.limit}　最终 ${s.power}${s.attack?'　对手−'+s.attack:''}${s.shield?'　盾 '+s.shield:''}`;
+   const label=!s?id==='f2b'?'最少要三张牌':id==='f7b'?trickCD(p)?'千术冷却中':'袖牌眼下用不了':'牌堆剩得不够':t.draw?'抽牌结果随机':s.bust?'放了就会爆牌':`点数 ${s.raw} / 上限 ${s.limit}　最终 ${s.power}${s.attack?'　对手−'+s.attack:''}${s.shield?'　盾 '+s.shield:''}`;
    let extra=`<small style="color:${s&&!s.bust?'#9eeecf':'#ffac88'}">${label}${previewGold(s)}</small>`;
    const pin=p.pin===id;
    return `<div class="spellrow">${tile(t,off||!s?'':'fire-'+id,extra,p.used===id?'已用':off||!s?'主动':'发动')}<button class="tag ${pin?'on':''}" data-act="pin-${id}">${pin?'取消<br>置顶':'置顶'}</button></div>`;
  }).join('');
- sheetOpen('active','主动技能',`<div class="sub">每轮可发动一招。置顶后优先显示。<br>${p.used?'已发动 '+lookup[p.used].name:off?'等对手行动结束后即可使用。':'点技能发动，点右侧置顶。'}</div><div class="scroll">${list}${learnedStyles(p).map(x=>tile(lookup[x.id],'',livePath(p,evalHand(p),x),'被动')).join('')}</div>`,true,'bolt');
+ sheetOpen('active','主动技能',`<div class="sub">每轮能放一招，置顶的排在最前面。<br>${p.used?'已发动 '+lookup[p.used].name:off?'等对手这轮打完就能用了。':'点技能直接用，点右边可以置顶。'}</div><div class="scroll">${list}${learnedStyles(p).map(x=>tile(lookup[x.id],'',livePath(p,evalHand(p),x),'被动')).join('')}</div>`,true,'bolt');
 }
 function handleWork(k){
  if(k==='tableHome'&&!sheet&&['play','bots','round','end'].includes(G.phase)){pauseToHome();return true}
@@ -5050,7 +5050,7 @@ function createGame(ids,festival=null){
 }
 function newRound(){
  token++;queue=null;closeSheet();
- G.r++;G.pending=null;G.autoPass=false;G.phase='play';G.say=G.r>=10?'加赛 · 败者额外扣 '+(G.r-9)+' 根':'轮到你了';G.out=null;G.checked=false;G.active=0;
+ G.r++;G.pending=null;G.autoPass=false;G.phase='play';G.say=G.r>=10?'加赛 · 输家多扣 '+(G.r-9)+' 根':'轮到你了';G.out=null;G.checked=false;G.active=0;
  for(let p of G.ps){p.result=null;if(p.hp>0){deal(p,G.r);setupTurn(p)}}
  beforeFestivalHand(G);
  G.ps.forEach(p=>readTable(p,G.ps));
@@ -5102,9 +5102,9 @@ function backShelf(message=''){
    const ready=b.earned(records),on=selectedBack===id;
    return `<button data-act="back-${id}" class="backChoice" ${ready?'':'disabled'} aria-pressed="${on}">
      <span>${cardFace(0,0,true,id)}</span><b>${b.name}${on?' · 使用中':''}</b>
-     <small>${ready?on?'已装备':'点击换上':b.hint}</small></button>`;
+     <small>${ready?on?'已换上':'点一下换上':b.hint}</small></button>`;
  }).join('');
- sheetOpen('backs','牌背收藏',`<div class="sub" role="status">${message||'打完灯市闯关解锁新牌背，全桌共用。'}</div>
+ sheetOpen('backs','牌背收藏',`<div class="sub" role="status">${message||'打完灯市闯关就能解锁新牌背，所有桌通用。'}</div>
    <div class="scroll"><div class="backGrid">${options}</div></div>
    ${key('close',shelfFrom==='records'?'返回战绩':'返回衣橱','jade')}`,true,'star');
 }
@@ -5113,7 +5113,7 @@ function equipBack(id){
  selectedBack=id;
  const saved=store.set('festival.back',id);
  paint();sound('save');
- backShelf('已换上「'+BACKS[id].name+'」'+(saved?'':' · 仅本次生效'));
+ backShelf('已经换上「'+BACKS[id].name+'」'+(saved?'':' · 只这次有效'));
 }
 function dimensionalCard(c,back,fresh,flip){
  return `<span class="cardBody"><span class="edge"></span><span class="cardFace">${!back&&c.kind?hybridFace(c)+pipLabel(c):cardFace(c.r,c.s,back,selectedBack)}</span>${(flip||fresh)&&!back?'<span class="reverse">'+cardFace(c.r,c.s,true,selectedBack)+'</span>':''}</span>`;
@@ -5129,7 +5129,7 @@ function selectHero(){
  identifySeats(G);
  G.ps.forEach(p=>drawSeat(p));
  sound('save');
- openCloset(preferredHero,saved?'已切换':'仅本次');
+ openCloset(preferredHero,saved?'换好了':'仅这次');
 }
 function openCloset(id,notice=''){
  if(G.phase!=='lobby'||!validHero(id))return;
@@ -5149,7 +5149,7 @@ function openCloset(id,notice=''){
  <div class="closetLine"><span>「${c.line}」</span><b role="status">${notice}</b><button class="pauseGame" data-act="backs">牌背 〉</button></div>
  <div class="cabinet" role="group" aria-label="选择牌友">${tabs}</div>
  <div class="heroChoice">
-   <div><b>${ico('crown')}主控 · ${CAST[preferredHero].name}</b><small>切换只影响新局</small></div>
+   <div><b>${ico('crown')}主控 · ${CAST[preferredHero].name}</b><small>换人只对新局有效</small></div>
    ${active?key('close','完成','jade'):key('setHero','设为主控','gold')}
  </div>`,true,'star');
 }
@@ -5161,7 +5161,7 @@ function wearOutfit(n){
  const saved=store.get(k,null)===String(n);
  const seat=G.cast.indexOf(modelId);
  if(seat!==-1)drawSeat(G.ps[seat]);
- openCloset(modelId,saved?'已保存':'仅本次');
+ openCloset(modelId,saved?'存好了':'仅这次');
 }
 
 
@@ -5288,7 +5288,7 @@ function footer(){
    html=`<div class="divider">对手强度</div><div id="levels">${levels}</div>${lobbyButtons()}`;
  }else if(['round','end','draft','build'].includes(phase)){
    const tie=G.out.winners.length>1,won=me.result?.won;
-   $('announce').innerHTML=`${won?tie?'并列第一':'本轮获胜':s.bust?'爆牌了':'本轮落败'}<span class="lifeChange">${ico('veg')}${signed(me.result.delta)}</span><small>${'点数 '+s.raw+' / '+s.limit+(s.bust?'':'　威力 '+s.power)}</small>`;
+   $('announce').innerHTML=`${won?tie?'并列第一':'这轮赢了':s.bust?'爆牌了':'这轮输了'}<span class="lifeChange">${ico('veg')}${signed(me.result.delta)}</span><small>${'点数 '+s.raw+' / '+s.limit+(s.bust?'':'　威力 '+s.power)}</small>`;
    const signs=G.ps.filter(q=>q.result&&q.cheated).map(q=>NAMES[q.seat]+KIT[q.cheated].name);
    const recap=signs.length?(signs.length>2?signs.length+' 人出千 · 点结算详情查看':signs.join('　')):G.out.highest===null?'全桌爆牌':'最高威力 '+G.out.highest;
    html=`<div class="divider">${G.festival?festivalVerdict(G):recap}</div><div class="actions">${phase==='end'?key('lobby','回到首页'):key('settled','结算详情','','book')}${key(phase==='end'?'settled':'next',phase==='end'?'最终战绩':'轮后奖励','gold wide','star')}</div>`;
@@ -5387,7 +5387,7 @@ function inspect(i){
  if(G.phase==='lobby'){openCloset(actorId(i));return}
  const p=G.ps[i],s=p.result||evalHand(p,p.hand,true);
  let visible=!i||p.result||p.state==='bust'||!p.hp;
- let info=visible?`点数 ${s.raw}/${s.limit}　威力 ${signed(s.bonus)}　${s.bust?'爆牌':'最终 '+s.power}<br>护盾 ${s.shield}　反伤 ${s.thorns}　胜利伤害 +${s.damage}`:'首张暗牌　明牌合计 '+publicInfo(p).shown+' 点（A按1计）';
+ let info=visible?`点数 ${s.raw}/${s.limit}　威力 ${signed(s.bonus)}　${s.bust?'爆牌':'最终 '+s.power}<br>护盾 ${s.shield}　反伤 ${s.thorns}　胜利伤害 +${s.damage}`:'首张暗牌　明牌合计 '+publicInfo(p).shown+' 点（扑克 A 按 1 点算）';
  if(visible&&s.mixes?.length)info+='<br>'+s.mixes.join('　');
  let titles=p.hand.map((c,j)=>{
     if(!visible&&!j)return '暗牌';
@@ -5410,30 +5410,30 @@ function inspect(i){
  sheetOpen('inspect',NAMES[i]+' · '+p.hp+' 根胡萝卜',`<div class="sub">${sub}</div><div class="scroll">${i?profile(i):''}<div class="paper">${titles}</div>${G.festival?festivalBonuses(p,visible?s:null):''}${effects}${mods?'<div class="paper"><b>牌组附魔</b>'+mods+'</div>':''}</div>`,true,'veg');
 }
 function guide(){
- let body=`<div class="scroll"><div class="info"><h3>你有 9 根胡萝卜，扣光就出局</h3><p>开局每人分到 13 张牌，每轮只洗自己的牌堆。闯关默认混入麻将、牌九和塔罗，点「首发」可以换。每轮先拿两张，第一张只有自己能看。A 自动算 1 点或 11 点，J、Q、K 都算 10 点。轮到你，点「要牌」再摸一张，或点「停牌」等大家亮牌。牌堆摸空了还能用技能或停牌。手里有 12 张牌就会自动停牌。</p>
- <h3>多少点会爆牌？</h3><p>上限一开始是 21 点，超过就爆牌。技能和附魔能提高上限。<em>没爆牌的人里，威力最高的赢。</em>比如你有 23 点，上限是 25 点，再加 4 点威力，就按 27 比大小。要是上限还在 21 点，摸到 23 点就爆了，威力再高也没用。</p>
+ let body=`<div class="scroll"><div class="info"><h3>手里有 9 根胡萝卜，扣光了就出局。</h3><p>开局每人发 13 张牌，每轮各自洗自己的牌堆。闯关默认混入麻将、牌九和塔罗，点「首发」可以换掉。每轮先摸两张，第一张扣着只有自己能看。A 会自动按 1 点或 11 点挑不爆的值来算，J、Q、K 全算 10 点。轮到你时，点「要牌」继续摸，或者点「停牌」等大家亮牌。牌堆摸空了也还能用技能或停牌；手里凑满 12 张会自动停牌。</p>
+ <h3>多少点会爆牌？</h3><p>上限一开始是 21 点，超过就爆牌，技能和附魔能把上限提高。<em>没爆牌的人里，谁威力高谁赢。</em>比如你有 23 点，上限刚好是 25 点，再加上 4 点威力，就按 27 跟大家比；要是上限还停在 21 点，摸到 23 点就已经爆了，威力再高也没用。</p>
  ${festivalGuide()}
- <h3>开局牌不喜欢，能换吗？</h3><p>点「重发 13 张」，想换几次都行，不花钱，也不扣领奖时的刷新次数。自己挑的两张异牌会留下，想一起换就点「换牌」取消固定。点过的流派和偏好都保留。</p>
- <p>碰到好牌先点「存这手」，再继续刷。想用之前的牌，点「读回」就行。每局能暂存一手，选好开局后清空。点「回首页」会同时保留眼前这手和暂存的那手。</p>
- <h3>选招牌，还是玩经典局？</h3><p>先看分到的 13 张牌。选一个流派，就能学会它的招牌被动技能。对手也会看自己的牌选招。选「经典」，大家都从「开天窗」开始，不送招牌。鬼神难度闯关时，桌主还会「大丰收」。开局推荐和起手概率只看你分到的牌。</p>
- <p>带着招牌赢下整局，就能在首页「战绩」里点亮这个流派的王冠。只有打完的牌局才算战绩，最近 10 局还能一轮一轮回看。</p>
- <h3>选了流派，还能学别的招吗？</h3><p>能。全部 ${ALL.length} 招都能混着学，包括「苗圃」「藏花」这些被动技能。每轮结束，随机给你三招选一招，每招还配一个附魔。同一招只能学一次。想看看各流派的 28 招，打开技能图鉴里的「搭配」。</p>
- <h3>想多见到喜欢的技能？</h3><p>游戏会根据你的牌、技能和场上情况，让合适的招更常出现。开局、领奖或逛夜市时，点「偏好」还能多选几个喜欢的方向，随时可以改回自动。下次抽取、刷新或进货时生效，眼前的选项不变。其他没学过的招也有机会出现。</p>
- <p>「听风」只数比你先停牌的对手，爆牌的那位不算。「对暗号」只看对手亮出来的牌。这两招都在你停牌时算好。技能赚的金币和本轮奖励一起发。点自己的头像能查看这轮有哪些效果。</p>
- <h3>怎么用技能？</h3><p>开局点下方紫色按钮，用「开天窗」把这轮的上限提高 4 点。每轮只能用一次主动技能，被动技能会自动生效。点「全部技能」能把常用的招放在最前面。领奖时可以「换一批」，整局有两次机会。不想附魔，选好后点「只拿技能」。点「跳过奖励」就直接去夜市。</p><h3>附魔只跟着一张牌</h3><p>每次选一张牌加效果，一张牌只能留一种附魔。两张一样的牌可以有不同的附魔。要换掉原来的附魔，游戏会先问你。奇遇只给没附魔的牌加效果。用主动技能改过的手牌，下一轮就会恢复原样。</p>
- <h3>夜市里能买什么？</h3><p>每轮结束领 5 金，赢了再得 1 金。领奖或跳过后就能逛夜市。能连买几件，也能把钱存起来。普通包 2 金，附魔包 4 金，都是三选一，只有附魔包的新牌自带附魔。额外技能 6 金。花 1 金能刷新这三样商品。混牌局还有异牌包，3 金七选一，每轮限购一次。每轮还有一次免费奇遇。刷新不会换掉异牌包或奇遇。「磨坊停工」和「印刷车间」合计有 12.5% 的机会出现，在这两处删牌不会让商店涨价。</p>
- <h3>删牌、变牌和复制</h3><p>第一次删牌花 3 金，这局里每买一次，下次就贵 1 金。牌堆至少要留 5 张。变牌花 2 金，先挑一张牌，再选低区 A 到 7，或高区 8 到 K。付款后随机抽，每种牌的机会一样，也可能抽回原来的数字。花色和附魔会保留，异牌会变成普通扑克。复制花 4 金，把一张牌变得和另一张一模一样，连附魔也照抄。每人每局只能复制一次。</p><h3>变牌时不想抽到某些牌？</h3><p>买「变牌升级」就能排除不想要的牌。四次升级分别花 3、4、5、6 金。前三次在高低两区各排除一种，最后一次只选低区，每区至少留三种。这局里，只有你在商店或奇遇里变牌时会跳过这些牌。手里的牌和卡包都不受影响。</p><p>点下方自己的头像，能看牌堆、技能和附魔。点对手的头像，能看她学了什么、上轮买了什么。</p>
+ <h3>开局牌不喜欢，能换吗？</h3><p>点「重发 13 张」就行，想换几次都行，不花钱，也不扣领奖时的刷新次数。自己挑好的两张异牌会留着，想一起重发就点「换牌」取消固定。选好的流派和偏好都会保留。</p>
+ <p>碰到顺手的开局可以先点「存这手」，再继续刷；想用回之前的牌，点「读回」就行。每局能暂存一手牌，正式开局后清空。点「回首页」的话，眼前这手和暂存那手都会帮你留着。</p>
+ <h3>选流派招牌，还是玩经典局？</h3><p>先看看分到的 13 张牌。选一个流派，就能学会它的招牌被动技能，对手也会看自己的牌挑招。选「经典」的话，大家都从「开天窗」开始，不送招牌。鬼神难度闯关时，桌主还会多学一招「大丰收」。开局推荐和起手概率只看你分到的牌。</p>
+ <p>带着招牌赢下整局，就能在首页「战绩」里点亮这个流派的王冠。只有完整打完的牌局才算战绩，最近 10 局还能一轮一轮点开回看。</p>
+ <h3>选好流派，还能学别的招吗？</h3><p>可以。全部 ${ALL.length} 招都能混着学，连「苗圃」「藏花」这些招牌被动也都能学到。每轮打完会随机出三招让你挑一招，每招还配一个附魔，同一招只能学一次。想看各流派的 28 招，打开技能图鉴里的「搭配」就行。</p>
+ <h3>想多见到喜欢的技能？</h3><p>游戏会参考你的牌、技能和场上情况，让合适的招更容易出现。开局、领奖或逛夜市时点一下「偏好」，还能多选几个喜欢的方向，随时可以改回自动。下次抽取、刷新或进货时生效，当前的选项不变，其他没学过的招也还是有机会出现。</p>
+ <p>「听风」只数比你先停牌的对手，先爆牌的不算。「对暗号」只看对手亮出来的明牌。这两招都在你停牌时算好。技能赚的金币跟本轮奖励一起发，点自己头像能看这轮身上有哪些效果。</p>
+ <h3>怎么用技能？</h3><p>开局点下方紫色按钮，用「开天窗」把这轮上限提高 4 点。每轮最多用一次主动技能，被动技能满足条件就会自动生效。点「全部技能」能把常用的招置顶到前面。领奖时可以「换一批」，整局共有两次机会。不想附魔的话，挑完点「只拿技能」；想跳过就直接点「跳过奖励」去夜市。</p><h3>附魔只跟着一张牌</h3><p>每次只能选一张牌加效果，每张牌只能保留一种附魔。两张一样的牌可以各自带不同附魔。要把旧附魔换掉时，游戏会先问你确认。奇遇只会挑没附魔的牌来加。用主动技能改过的手牌，下一轮就会恢复原样。</p>
+ <h3>夜市里能买什么？</h3><p>每轮打完领 5 金，赢家再多拿 1 金。领完奖或跳过就能去逛夜市，可以连买几件，也能把钱存着。普通包 2 金、附魔包 4 金，都是三选一，只有附魔包开出来的新牌自带附魔。额外技能 6 金，花 1 金能刷新这三样商品。混牌局还有异牌包，3 金七选一，每轮限买一次。每轮另有一次免费奇遇，点刷新不会换掉异牌包或奇遇。「磨坊停工」和「印刷车间」合计有 12.5% 的机会出现，在这两处删牌不会让商店涨价。</p>
+ <h3>删牌、变牌和复制</h3><p>第一次删牌花 3 金，这局每删一次，下次就多花 1 金，牌堆里最少要留 5 张。变牌花 2 金，先选一张牌，再挑低区 A 到 7 或高区 8 到 K；付完钱在区间里随机抽，每个牌阶机会相同，也可能抽回原来的数字。花色和附魔会保留，异牌变完会成普通扑克。复制花 4 金，把一张牌变得和另一张一模一样，连附魔一起照抄，每人每局只能复制一次。</p><h3>变牌时不想抽到某些牌？</h3><p>买「变牌升级」就能排除不想要的牌阶。四次升级分别花 3、4、5、6 金，前三次在高低两区各禁一种，第四次只选低区，每区最少保留三种。这局里只有你在商店或奇遇里变牌时会跳过这些牌，手里的牌和卡包都不受影响。</p><p>点下面自己的头像，能看牌堆、技能和附魔；点对手的头像，能看她学了什么招、上轮买了什么。</p>
  ${hybridGuide()}
  ${sleightGuide()}
-  <h3>亮牌后，谁扣胡萝卜？</h3><p>没爆牌的人比威力，并列最高就一起赢。输了扣 1 根，爆牌扣 2 根，再加上赢家的额外伤害。要是有几个人一起赢，额外伤害只算最高的那份。只有输了又没爆牌的人，才能反伤赢家。护盾能挡伤害，只管这一轮。胡萝卜最多补到 9 根。</p>
- <h3>自由局什么时候结束？</h3><p>第 10 轮开始加赛。输家这一轮多扣 1 根，下一轮多扣 2 根，往后每轮再多扣 1 根。护盾挡不住这部分。只剩一人、你出局，或打完 18 轮，这局就结束。先比谁剩的胡萝卜多，再比谁赢的轮数多，还一样就比谁单轮威力最高。要是全桌一起出局，就只给最后一轮上桌的人排名。</p>
- <h3>怎么换主控？</h3><p>首页点「换主控」或「衣橱」，选一位牌友，再点「设为主控」。新局就由她上场。继续旧局会保留原来的主控。换人不加技能，流派照常选。比如你用雪团闯关，到了望月台，小白会来补位，桌主从桃桃和星砂里选。</p>
- <h3>认识牌友，换一款牌背</h3><p>自由局每次来三位牌友，闯关能遇到其余九位。点头像看看她平常怎么玩，下次就更好猜她有没有出千。首页点角色或「衣橱」可以换装、挑牌背。打完闯关后，单局点亮 3 盏灯、第一次通关、单局点亮 9 盏灯并通关，各能解锁一款牌背。</p>
- <h3>想换难度重新玩？</h3><p>回首页点「自由牌局」或「灯市闯关」。有存档时，可以继续上次的牌局，也可以另选难度重新开局。两种模式各存一局，重开只会替换所选模式的进度。战绩和解锁的牌背都保留。</p>
- <h3>六档难度有什么区别？</h3><p>菜鸟常冒险。低难度会看离爆牌还差几点，中难度会试算几种摸牌结果，高难度还会估算别人有多强。大师会往后多算一步，鬼神还会猜暗牌、考虑加赛时多扣的胡萝卜。难度再高，对手也看不到你的暗牌。</p></div></div>`;
+  <h3>亮牌后，谁扣胡萝卜？</h3><p>没爆牌的人比威力，最高并列就一起赢。输了扣 1 根，爆牌扣 2 根，再加上赢家的额外伤害；如果同时有几个人赢，额外伤害只算最高的那份。只有输了又没爆牌的人，才能反伤赢家。护盾能挡伤害，只保这一轮。胡萝卜最多回满到 9 根。</p>
+ <h3>自由局什么时候结束？</h3><p>第 10 轮开始加赛，输家这一轮多扣 1 根，下一轮多扣 2 根，往后每轮再多扣 1 根，这部分护盾挡不住。只剩一人、你出局，或者打完 18 轮，这局就结束。排名先比剩下的胡萝卜，一样再比赢的轮数，还一样就比单轮最高威力。要是全桌一起出局，就只在最后一轮上桌的人里头排。</p>
+ <h3>怎么换主控？</h3><p>首页点「换主控」或「衣橱」，选一位牌友再点「设为主控」，新开局就由她上场，继续旧局会保留原来的主控。换人不送额外技能，流派照常选。比如用雪团闯关到了望月台，小白会来补侧席，桌主从桃桃和星砂里选。</p>
+ <h3>认识牌友，顺便换款牌背</h3><p>自由局每次来三位牌友，闯关能遇到另外九位。点头像看看她平常怎么玩，下次就更好猜她有没有出千。首页点角色或「衣橱」可以换装、挑牌背。打完闯关后，单局点亮 3 盏灯、第一次通关、单局点亮 9 盏灯并通关，各能解锁一款牌背。</p>
+ <h3>想换难度重新玩？</h3><p>回首页点「自由牌局」或「灯市闯关」。有存档时可以接着玩上一局，也可以另选难度重开。两种模式各存一局，重开只会替换所选模式的进度，战绩和解锁的牌背都保留。</p>
+ <h3>六档难度有什么区别？</h3><p>菜鸟经常冒险；低难度会看离爆牌还差几点；中难度会试算几种摸牌结果；高难度还会估算别人有多强。大师会往后多算一步，鬼神还会猜暗牌、把加赛多扣的胡萝卜也算进去。不过难度再高，对手也看不到你的暗牌。</p></div></div>`;
  let canQuit=G.phase!=='lobby'&&G.phase!=='end';
  let bottom=`<div class="actions menuKeys">${key('book','技能图鉴','','book')}${canQuit?key('pauseGame','存档回首页','jade')+key('quit','结束本局','red'):key('close','知道了','jade')}</div>`;
- const pace=`<div class="botPace">对手行动速度${[1,2,3].map(n=>`<button class="tag ${n===botPace?'on':''}" data-act="pace${n}" aria-pressed="${n===botPace}">${n} 倍</button>`).join('')}</div>`;
+ const pace=`<div class="botPace">对手出牌速度${[1,2,3].map(n=>`<button class="tag ${n===botPace?'on':''}" data-act="pace${n}" aria-pressed="${n===botPace}">${n} 倍</button>`).join('')}</div>`;
  const mix=`<button class="tag mixOpen" data-act="soundPanel">${ico('snd')}音乐和音效<span>${audioOn?'调音量':'已静音'} 〉</span></button>`;
  sheetOpen('guide','牌局规则',mix+pace+body+bottom,true,'book');
 }
@@ -5896,13 +5896,13 @@ function soundPanel(){
  const off=!audioOn||!volumes.music;
  sheetOpen('audio','音乐和音效',`<div class="scroll soundPanel">
   <div class="mixDeck">
-   <div class="trackTitle"><span>${off?'音乐已关闭':trackMode==='auto'?'跟随牌局':'单曲循环'}</span><b>${tracks[currentTrack()]}</b></div>
+   <div class="trackTitle"><span>${off?'音乐已关':trackMode==='auto'?'跟随牌局':'单曲循环'}</span><b>${tracks[currentTrack()]}</b></div>
    <div aria-hidden="true" class="mixMeter ${off?'off':''}">${[4,7,5,8,6,3,6,4,2].map((h,i)=>`<i style="--h:${h};--i:${i}"></i>`).join('')}</div>
   </div>
   <div class="mixControls">${slider('music','音乐')}${slider('fx','音效')}</div>
   <button class="tag mixAuto ${trackMode==='auto'?'on':''}" aria-pressed="${trackMode==='auto'}" data-act="track-auto">自动换曲 · 跟随牌局</button>
   <div class="mixTracks">${choices}</div>
-  <div class="sub">点曲名就能单曲循环。换曲会等这小节放完。</div>
+  <div class="sub">点曲名就能单曲循环，切歌会等这小节放完。</div>
  </div>
  <div class="actions">${key('mute',audioOn?'全部静音':'恢复声音','',audioOn?'snd':'silent')}${key('close','返回菜单','jade')}</div>`,true,'snd');
 }
@@ -5914,7 +5914,7 @@ function audioAction(k){
   }
   renderSound();soundtrack.refresh();sound('click');
   if(sheet==='audio')soundPanel();
-  else toast((audioOn?'声音已开':'已静音')+' · 点「？」调音乐和音效');
+  else toast((audioOn?'声音开了':'已静音')+' · 点「？」调音乐和音效');
   return true;
  }
  if(k==='soundPanel'&&sheet==='guide'){soundPanel();return true}
@@ -5940,7 +5940,7 @@ function changeLevel(e){
  }
  slider.style.setProperty('--vol',n+'%');slider.nextElementSibling.textContent=n+'%';
  $('modal').querySelector('.mixMeter').classList.toggle('off',!audioOn||!volumes.music);
- $('modal').querySelector('.trackTitle span').textContent=!audioOn||!volumes.music?'音乐已关闭':trackMode==='auto'?'跟随牌局':'单曲循环';
+ $('modal').querySelector('.trackTitle span').textContent=!audioOn||!volumes.music?'音乐已关':trackMode==='auto'?'跟随牌局':'单曲循环';
  renderSound();soundtrack.refresh();
 }
 
@@ -5965,13 +5965,13 @@ function openingChances(p){
  }
  const pct=(count,total=pairs)=>Math.round(count/total*100)+'%';
  return {
-   f1:'起手含 2 至 5 的概率 '+pct(seedlings),
+   f1:'起手带 2 到 5 的概率 '+pct(seedlings),
    f2:'起手就能停牌赚金的概率 '+pct(big),
    f3:'起手就有 7 的概率 '+pct(seven),
    f4:'起手红黑交替的概率 '+pct(swap),
    f5:'起手停牌能留满 5 威力的概率 '+pct(bank),
-   f6:'起手已有 18 点或以上的概率 '+pct(high),
-   f7:'起手有牌与袖牌同花色的概率 '+pct(match,pairs*(n-2))
+   f6:'起手已经 18 点以上的概率 '+pct(high),
+   f7:'起手有牌和袖牌同花色的概率 '+pct(match,pairs*(n-2))
  };
 }
 function starterScores(p){
@@ -6060,7 +6060,7 @@ function opening(){
    ${ico(x.icon)}<b>${x.name}</b><span>${suggested===x.id?'牌组推荐':x.style}</span></button>`).join('');
  const info=chosen?`<b>${ico(chosen.icon)}${chosen.name} · ${chosen.style}</b>
    <p>${chosen.desc}</p><small>${openingChances(p)[id]}</small>`:
-   `<b>${ico('book')}经典局</b><p>开局只送「开天窗」。以后还能从奖励和夜市学到各派技能。</p><small>适合想从零搭配技能的牌手</small>`;
+   `<b>${ico('book')}经典局</b><p>开局只带「开天窗」，后面也能从奖励和夜市学到各派招式。</p><small>适合想自己从零搭招的牌手</small>`;
  const label=chosen?chosen.name+'开局':'经典开局';
  const rollLabel=p.kit?.chosen?.[p.blend]?'重发其余 11 张':'重发 13 张';
  const cards=p.pile.map((c,i)=>mini(c,'',i)).join('');
@@ -6070,7 +6070,7 @@ function opening(){
    ${openingButtons(p)}</div>
    <div class="pathGrid startGrid">${buttons}</div>
    <div class="pathFocus startFocus" aria-live="polite" style="--tone:${chosen?.tone||'#fce3ab'}">${info}</div>
-   <p class="startRule">${G.festival?openingRule(G.festival):chosen?'四家各带一招被动，整局生效。':'经典局不额外赠送被动。'}<span><br>每轮可用一次主动「开天窗」，上限 +4。</span></p>
+   <p class="startRule">${G.festival?openingRule(G.festival):chosen?'四家各带一招招牌被动，整局有效。':'经典局开局不另送被动。'}<span><br>每轮可用一次主动「开天窗」，上限 +4。</span></p>
    </div><div class="actions startActions">${key('redeal',rollLabel,'jade','drawtwo')}${key('first',label,'gold wide',chosen?.icon||'veg')}</div>`,false,'star');
 }
 function starterAction(k){
@@ -6102,22 +6102,22 @@ function starterAction(k){
 // Five isolated hands use the real scoring and legal moves. Practice leaves G and saves alone.
 const LESSONS=[
  ['太阳','19 点，能赢过 21 点吗？',['保持正位','翻到逆位'],[
-  '能。太阳算 9 点，还送 4 威力。对方如果只有 21 威力，你就赢了。换我会直接停牌。点「翻到逆位」看看代价。',
-  '太阳降到 3 点，原来的 4 威力也没了。好处是赢了能多打掉对方两根胡萝卜。如果现在就停，很可能连这轮都赢不了。']],
- ['愚者','手里只有 11 点，还要摸吗？',['保持正位','翻到逆位'],[
-  '先别急着摸。愚者算 1 点，手里只有两张时多 3 威力。试试翻到逆位。',
-  '愚者变成 10 点，还加 6 威力。现在有 26 威力，只剩 1 点余地。我会停牌。']],
+  '可以。太阳占 9 点，凑成 19 点再加 4 点威力，一共 23。对面要是只有 21 威力，你就赢了，直接停牌就行。点一下「翻到逆位」看看有什么代价。',
+  '太阳掉到 3 点，原本的 4 点威力也没了。好处是赢下来能多打掉对方两根胡萝卜；可要是现在就停牌，多半连这轮都赢不了。']],
+ ['愚者','手里只有 11 点，还要再摸吗？',['保持正位','翻到逆位'],[
+  '先别急着摸。愚者算 1 点，手里只有两张牌时会多 3 威力。试试点「翻到逆位」。',
+  '愚者变成 10 点，还加 6 威力。现在有 26 威力，只剩 1 点余地，这时候停牌最稳。']],
  ['月亮','这张月亮，为什么翻不了？',['保持正位','直接翻面','先开天窗再翻'],[
-  '月亮算 2 点，还让上限多 2 点。试试直接翻面，留意上限也会变。',
-  '实战里这个选项会变灰。月亮从 2 变 8，原来多出的 2 点上限也没了。22 点超过 21，再多威力也没用。试试先开天窗。',
+  '正位月亮算 2 点，还能让上限多 2 点。试试直接翻面，留意上限的变化。',
+  '实战里这个选项会变灰不让点。月亮从 2 点变成 8 点，原本多出的 2 点上限也没了；22 点超过 21 点上限，再高威力也没用。试试先点「先开天窗再翻」。',
   '先点「开天窗」，这轮上限多 4 点。再翻月亮，上限还剩 25。逆位月亮自己也算一张异牌，所以多 3 威力。']],
- ['拆牌九','已经 21 点，还能更强吗？',['不拆','留 2 点','留 5 点'],[
-  '牌九上 2 下 5，合起来算 7。手里有三万和扑克 4，还缺 2 或 5 就能连上。试着拆一头。',
-  '2、三万、4 连成顺子，上限和威力各加 4，万子还多赚 2 金。留 2 给这轮，下轮多 5 威力。想赢眼前这轮，再试试留 5。',
-  '三万、4、5 也能连起来。这轮 19 点加 4 威力，反而比刚才 21 点更强。另赚 2 金，下轮还有 2 威力。']],
+ ['拆牌九','已经 21 点了，还能更强吗？',['不拆','留 2 点','留 5 点'],[
+  '这张牌九上 2 下 5，合起来算 7 点。手里已经有三万和扑克 4，刚好缺 2 或 5 就能连成顺子。试着拆一头看看。',
+  '2、三万、4 连成顺子，上限和威力各加 4，万子还多赚 2 金。留 2 点给这轮，下轮能多 5 威力。想赢眼下这轮的话，再试试「留 5 点」。',
+  '三万、4、5 一样能连起来。这轮 19 点加 4 威力，反而比刚才 21 点更强，还能多赚 2 金，下轮再多 2 威力。']],
  ['混搭','三种异牌一起上，能有多强？',['月亮正位','只翻月亮'],[
-  '红中加 4 威力。它算 5 点，正好对上牌九下面的 5，又加 4。麻将、牌九、塔罗集齐，再加 9 威力和 1 盾。试试只翻月亮。',
-  '红中、牌九和三种牌凑齐的奖励共 17 威力。逆位月亮又给每张异牌加 3，一共多 9。20 点加上这 26 威力，放心停牌。']]
+  '红中加 4 威力，它算 5 点，正好对上牌九下面的 5，又加 4。麻将、牌九、塔罗三种集齐，再加 9 威力和 1 护盾。点「只翻月亮」试试。',
+  '红中、牌九和三家会的奖励一共给了 17 威力。逆位月亮又给每张异牌加 3 威力，一共多 9。20 点配这 26 威力，放心停牌就行。']]
 ];
 function lessonHand(i){
  const major=k=>liveCard(tarotCard(k)), tile=(m,n)=>liveCard(mahjongCard(m,n));
@@ -6161,9 +6161,9 @@ function lessonPage(i,j=0){
     <div><span>手牌点数<b>${s.raw}</b></span><span>爆牌上限<b>${s.limit}</b></span><span>最终威力<b>${s.bust?'会爆牌':s.power}</b></span></div>
     <p>${formula}</p></div>
    <p>${tips[j]}</p>
-   <p class="learnNote">这里可以反复试，不影响存档。实战点「异牌」看预览，每轮只能改一张。翻塔罗、拆牌九和改麻将共用这次机会。「开天窗」可以另外用。练习里省去了附魔和桌规等加成。</p>
+   <p class="learnNote">这里可以反复试，不会影响存档。实战点「异牌」就能看预览，每轮只能改一张；翻塔罗、拆牌九和改麻将共用这一次机会，「开天窗」可以另外用。练习里省去了附魔和桌规这些加成。</p>
    <details><summary>22 张塔罗的点数和效果</summary>
-    <p>看左上角的数字，插画底下是编号。比如「世界」写着 XXI，摸到手里算 8 点。摸到时都是正位。</p>
+    <p>看左上角的数字，插画底下是编号。比如「世界」写着 XXI，摸到手里算 8 点。摸到时全都是正位。</p>
     <table><thead><tr><th>牌名</th><th>正位</th><th>逆位</th></tr></thead><tbody>${table}</tbody></table>
    </details>
   </div>
@@ -6677,25 +6677,25 @@ const FESTIVAL_STAGES=[
  {name:'望月台',seats:[5,8,9],icon:'moon'}
 ];
 const HOST_RULES={
- 3:{name:'三杯茶',desc:'恰好 3 张牌，威力 +4、护盾 +1。',apply:c=>c.n===3?{power:4,shield:1}:{}},
+ 3:{name:'三杯茶',desc:'手牌正好 3 张，威力 +4、护盾 +1。',apply:c=>c.n===3?{power:4,shield:1}:{}},
  6:{name:'存松果',desc:'不用主动技能，威力 +3、收入 +2 金。',apply:c=>c.used?{}:{power:3,tips:2}},
- 7:{name:'追风车',desc:'从第 3 张起，每张上限 +2，最多 +6。',apply:c=>({cap:Math.max(0,Math.min(3,c.n-2))*2})},
- 1:{name:'狐火戏',desc:'假动作加 4 威力，骗到人再加 3。',apply:c=>({power:c.feint?(c.baited?7:4):0})},
- 2:{name:'袖里花',desc:'千术成功加 5 威力，完美再加 3。',apply:c=>({power:c.sleight?(c.flawless?8:5):0})},
- 4:{name:'好事成双',desc:'手中有相同牌阶的对子，威力 +8。',apply:c=>({power:ppPair(c)?8:0})},
- 5:{name:'霜降',desc:'至多 3 张牌，威力 +7。再摸一张就失效。',apply:c=>({power:c.n<=3?7:0})},
- 8:{name:'玉兔衔月',desc:'至少 2 张且首尾同花色，威力 +10。',apply:c=>({power:c.n>=2&&c.hand[0].s===c.hand.at(-1).s?10:0})},
- 9:{name:'星河',desc:'凑齐三种花色加 6 威力，四色改为加 12。',apply:c=>({power:Math.max(0,ppSuits(c)-2)*6})}
+ 7:{name:'追风车',desc:'手牌从第 3 张起，每多一张上限 +2，最多 +6。',apply:c=>({cap:Math.max(0,Math.min(3,c.n-2))*2})},
+ 1:{name:'狐火戏',desc:'做过假动作就加 4 威力，骗到人抓空再加 3。',apply:c=>({power:c.feint?(c.baited?7:4):0})},
+ 2:{name:'袖里花',desc:'千术成功加 5 威力，完美出手再加 3。',apply:c=>({power:c.sleight?(c.flawless?8:5):0})},
+ 4:{name:'好事成双',desc:'手里有同牌阶的对子，威力 +8。',apply:c=>({power:ppPair(c)?8:0})},
+ 5:{name:'霜降',desc:'手牌最多 3 张，威力 +7；再摸一张就失效。',apply:c=>({power:c.n<=3?7:0})},
+ 8:{name:'玉兔衔月',desc:'手牌至少 2 张而且头尾同花色，威力 +10。',apply:c=>({power:c.n>=2&&c.hand[0].s===c.hand.at(-1).s?10:0})},
+ 9:{name:'星河',desc:'手里凑齐三种花色加 6 威力，四色改加 12。',apply:c=>({power:Math.max(0,ppSuits(c)-2)*6})}
 };
 const CHARMS={
- fan:{name:'鸳鸯扇',desc:'红牌和黑牌一样多，威力 +5。',apply:c=>({power:c.n&&ppRed(c)*2===c.n?5:0})},
+ fan:{name:'鸳鸯扇',desc:'手里红牌和黑牌一样多，威力 +5。',apply:c=>({power:c.n&&ppRed(c)*2===c.n?5:0})},
  tea:{name:'回甘茶',desc:'上轮没赢，这轮护盾 +1、威力 +2。',apply:c=>['lose','bust'].includes(c.prev)?{shield:1,power:2}:{}},
  mirror:{name:'观星镜',desc:'每轮看清牌堆顶的两张牌。',apply:()=>({})},
- bell:{name:'七星铃',desc:'有 A 或 7，威力 +5、护盾 +1。',apply:c=>c.hand.some(a=>a.r===1&&!a.kind||a.r===7)?{power:5,shield:1}:{}},
- fish:{name:'锦鲤佩',desc:'每张附魔牌加 3 威力，最多 +9。',apply:c=>({power:Math.min(3,ppMagic(c))*3})},
- dice:{name:'四方骰',desc:'至少 4 张牌，上限 +3、收入 +2 金。',apply:c=>c.n>=4?{cap:3,tips:2}:{}},
+ bell:{name:'七星铃',desc:'手里有扑克 A 或 7，威力 +5、护盾 +1。',apply:c=>c.hand.some(a=>a.r===1&&!a.kind||a.r===7)?{power:5,shield:1}:{}},
+ fish:{name:'锦鲤佩',desc:'手里每张附魔牌加 3 威力，最多 +9。',apply:c=>({power:Math.min(3,ppMagic(c))*3})},
+ dice:{name:'四方骰',desc:'手牌拿够 4 张，上限 +3、收入 +2 金。',apply:c=>c.n>=4?{cap:3,tips:2}:{}},
  knot:{name:'同心结',desc:'押灯这一轮，威力 +6、护盾 +1。',apply:c=>c.pledged?{power:6,shield:1}:{}},
- moon:{name:'月牙钩',desc:'还差 0 至 2 点到上限，威力 +5。',apply:c=>({power:roomIn(c)>=0&&roomIn(c)<=2?5:0})}
+ moon:{name:'月牙钩',desc:'手牌点数离上限只差 0 到 2 点时，威力 +5。',apply:c=>({power:roomIn(c)>=0&&roomIn(c)<=2?5:0})}
 };
 const lanternTarget=lv=>4+lv;
 const festivalKey='festival.save';
@@ -6794,7 +6794,7 @@ function canPledge(game){
 function pledge(){
  if(!canPledge(G))return;
  G.festival.spent=true;G.festival.pledgedRound=G.r;G.ps[0].pledged=true;
- closeSheet();paint();save();sound('pledge');toast('已押灯 · 赢得两盏，落败多扣一根');
+ closeSheet();paint();save();sound('pledge');toast('已押灯 · 赢得两盏，失手多扣一根');
 }
 function settleFestival(game){
  const f=game.festival;
@@ -6819,7 +6819,7 @@ function settleFestival(game){
 }
 function festivalFinish(f){
  if(f.finish==='clear')return f.lights===12?'十二盏全亮':f.lights>=9?'灯市魁首':'灯市通关';
- if(f.finish==='empty')return '胡萝卜耗尽';
+ if(f.finish==='empty')return '胡萝卜没了';
  if(f.finish==='short')return '还差 '+(f.goal-f.lights)+' 盏灯';
  return '末桌未点灯';
 }
@@ -6862,15 +6862,15 @@ function runPicker(tour){
    <div class="divider">新局 · ${CAST[preferredHero].name} · 选难度</div>
    <div class="newLevels">${difficultyRow('level-')}</div>
    ${key('freshGame','重新开局','gold','drawtwo')}
-   <p class="sub">继续游戏会保留原来的主控和难度。</p>
+   <p class="sub">继续玩会保留原来的主控和难度。</p>
  </div>`,true,tour?'crown':'book');
 }
 function confirmNewRun(){
  const slot=pendingTour?festivalStored:stored;
  const mode=pendingTour?'灯市闯关':'自由牌局';
- const warning=pendingTour?'选好第一桌才会覆盖原来的闯关进度。自由牌局不受影响。':
-   '重开会覆盖原来的自由牌局。灯市闯关不受影响。';
- sheetOpen('replaceRun','确认重新开局？',`${runSummary(slot)}
+ const warning=pendingTour?'选好第一桌才会盖掉原来的闯关进度，自由牌局不受影响。':
+   '重开会盖掉原来的自由牌局，灯市闯关不受影响。';
+ sheetOpen('replaceRun','确定要重新开局？',`${runSummary(slot)}
    <div class="paper replaceNote"><b>${mode} · ${CAST[preferredHero].name} · ${LEVELS[lobbyLevel]}难度</b><p>${warning}</p></div>
    <div class="actions">${key('close','取消')}${key('confirmFresh',pendingTour?'去选新桌':'确认重开','red wide')}</div>`,true,'drawtwo');
 }
@@ -6887,9 +6887,9 @@ function lobbyAction(k){
 }
 function festivalGuide(){
  return `<h3>灯市闯关 · 三桌九轮</h3>
- <p>每桌玩三轮，坐正对面的就是桌主。只要你没爆牌，威力跟桌主打平或比她高，就能点亮一盏灯。桌主爆牌或已经离桌，你没爆就能点灯。点灯只跟桌主比，扣胡萝卜、领金币还是看四个人谁赢。所以你输了这轮，也可能点亮一盏灯。</p>
- <p>每桌有一次「押灯」的机会。轮到你时就能押，押完还能继续玩。这轮点亮了就得两盏，没点亮就要在结算后多扣一根胡萝卜，护盾也挡不住。换桌时补一根胡萝卜，牌、技能、金币和宝物都能带走。桌规人人都得守，宝物只有你能用。</p>
- <p>想通关，打完九轮时手里还得有胡萝卜。当前难度「${LEVELS[level]}」一共要点亮至少 ${lanternTarget(level)} 盏灯，其中至少一盏要在最后一桌「望月台」点亮。点左上角的灯笼能看进度、桌规和宝物。闯关和自由局各自自动存档。改难度只影响新开的牌局。</p>`;
+ <p>每桌打三轮，坐正对面的就是桌主。只要你没爆牌，威力追平或者超过桌主，就能点亮 1 盏灯；桌主爆牌或者已经离桌时，你没爆就能点灯。点灯只跟桌主比，不过扣胡萝卜、领金币还是看四个人谁赢，所以就算输了这轮，照样可能点亮 1 盏灯。</p>
+ <p>每桌有一次「押灯」机会，轮到你行动时就能押，押完还能继续打。这轮点亮了直接得 2 盏；没点亮的话，结算完还得额外扣 1 根胡萝卜，护盾也挡不住。换桌时会补 1 根胡萝卜，牌堆、技能、金币和宝物都能带走。桌规全桌一起守，宝物只有你能用。</p>
+ <p>想通关，打完九轮手里得还留着胡萝卜。当前「${LEVELS[level]}」难度一共要点亮至少 ${lanternTarget(level)} 盏灯，其中至少 1 盏要在最后一桌「望月台」点亮。点左上角的灯笼能看进度、桌规和宝物。闯关和自由局各自自动存档，改难度只影响新开的牌局。</p>`;
 }
 function festivalMap(stage){
  return `<div class="roadMap">${FESTIVAL_STAGES.map((s,i)=>`<span class="${i===stage?'here':i<stage?'past':''}">${festivalIcon(s.icon)}${s.name}</span>`).join('')}</div>`;
@@ -6917,9 +6917,9 @@ function routeSheet(){
  const choices=f?f.routes:(firstRoutes??=rollRoute(0,[],G.cast[0]));
  const heading=f?'第'+(stage+1)+'桌 · 选桌主':'灯市闯关 · 选桌主';
  const intro=f?`<div class="roadLead">${festivalIcon('lantern')}${f.lights} / ${f.goal} 盏　${ico('veg')}${G.ps[0].hp} → ${Math.min(9,G.ps[0].hp+1)}　带上牌、技能和宝物</div>
- <p class="roadRules">${stage===2?'最后三轮，这桌至少要点一盏灯。':'再战三轮，押灯机会已刷新。'}选桌后直接发牌。</p>`:
+ <p class="roadRules">${stage===2?'最后三轮了，这桌至少要点一盏灯。':'再打三轮，押灯机会已经刷新。'}选桌后直接发牌。</p>`:
  `<p class="roadLead">三桌九轮 · 集齐 ${lanternTarget(level)} 盏 · ${LEVELS[level]}难度</p>
- <p class="roadRules">没爆牌且威力不低于桌主就点一盏灯。撑到最后，末桌至少点一盏。每桌可押灯一次，成功点两盏，失手多扣一根。</p>`;
+ <p class="roadRules">没爆牌且威力不低于桌主就点一盏灯。撑到最后，末桌至少点一盏。每桌能押灯一次，成功点两盏，失手多扣一根。</p>`;
  sheetOpen('route',heading,`<div class="scroll roadBody">${festivalScene(stage)}${festivalMap(stage)}
    ${intro}
    <div class="forkHint">桌规全桌生效，随桌宝物归你${level===5?'<br>鬼神桌主 · 每桌末轮上限 +4、威力 +1':''}</div>
@@ -6948,19 +6948,19 @@ function journeySheet(){
  sheetOpen('journey',FESTIVAL_STAGES[f.stage].name+' · 第 '+G.r+' / 9 轮',
    `<div class="scroll roadBody">${festivalScene(f.stage)}${lightsHTML(f)}
    <p class="roadRules">不爆且威力不低于桌主${NAMES[2]}就能点灯。撑过九轮并点够 ${f.goal} 盏即可过关。${endRule}</p>
-   ${festivalBonuses(p,s)}<div class="sub">每桌一次押灯机会。${f.stage===2?'这是最后一桌。':'换桌后回复一根，保留技能、牌堆和宝物。'}${level===5?'鬼神桌主每桌末轮上限 +4、威力 +1。':''}</div></div>
+   ${festivalBonuses(p,s)}<div class="sub">每桌一次押灯机会。${f.stage===2?'这是最后一桌。':'换桌后回 1 根胡萝卜，技能、牌堆和宝物都带着。'}${level===5?'鬼神桌主每桌末轮上限 +4、威力 +1。':''}</div></div>
    <div class="actions">${key('close','看牌桌')}${canPledge(G)?key('wager','押灯','gold wide','star'):''}</div>`,true,'crown');
 }
 function wagerSheet(){
  const p=G.ps[0],s=evalHand(p),boost=evalHand({...p,pledged:true}),r=G.ps[2];
- const note=r.state==='bust'||!r.hp?'桌主已爆牌或离桌，别爆牌就能点灯。':'揭牌时，你没爆牌且威力不低于'+NAMES[2]+'就算成功。';
+ const note=r.state==='bust'||!r.hp?'桌主已经爆牌或离桌，别爆牌就能点灯。':'亮牌时，你没爆牌且威力不低于'+NAMES[2]+'就算成功。';
  const plus=boost.power-s.power;
- sheetOpen('wager','这轮押灯？',`<div class="stake">
+ sheetOpen('wager','这轮要押灯吗？',`<div class="stake">
    <div>${festivalIcon('lantern')}${festivalIcon('lantern')}</div>
    <b>成功点两盏，失手多扣一根</b>
-   <p>${note}额外损失不能用护盾抵消。</p>
+   <p>${note}多扣的胡萝卜不能用护盾抵消。</p>
    <p>当前威力 ${s.power}${plus?'　同心结 +'+plus+' 威力、+1 护盾':''}</p>
- </div><div class="sub">每桌只能押一次。押灯后还能继续操作。</div>
+ </div><div class="sub">每桌只能押一次，押完还能继续打牌。</div>
  <div class="actions">${key('close','再想想')}${key('wagerYes','这轮押灯','gold wide','star')}</div>`,true,'star');
 }
 function festivalAction(k){
@@ -7090,9 +7090,9 @@ function recordBook(){
    <div class="scoreLine"><div>完整牌局<b>${records.total}</b></div><div>获胜次数<b>${records.wins}</b></div><div>最高威力<b>${records.best}</b></div></div>
    <button class="festivalRecord" data-act="backs">${festivalIcon('lantern')}<span>灯市闯关 · 通关 ${records.clears} / ${records.runs}<small>单局最多 ${records.highLights} 盏</small></span><b>牌背 ${BACKS.filter(b=>b.earned(records)).length}/4 〉</b></button>
    <h3>七派王冠 <b>${n} / 7</b></h3><div class="stampRow">${seals}</div>
-   <p class="sub">用招牌开局，在灯市通关或自由局夺冠。每派保留你赢过的最高难度。</p>
-   <h3>最近十局</h3>${list||'<div class="noGames">打完第一局，就能在这里回看每轮得失。</div>'}
-   </div><p class="sub">${recordSaved?'战绩保存在当前浏览器中。':'浏览器未能保存战绩，仅本次有效。'}</p>`,true,'crown');
+   <p class="sub">用招牌开局，在灯市通关或者自由局夺冠就行。每派记你赢过的最高难度。</p>
+   <h3>最近十局</h3>${list||'<div class="noGames">打完第一局，就能在这儿一轮一轮回看。</div>'}
+   </div><p class="sub">${recordSaved?'战绩存在当前浏览器里。':'浏览器没能存住战绩，这次只留到关页面。'}</p>`,true,'crown');
 }
 function recap(index){
  const r=records.recent[index];
@@ -7126,7 +7126,7 @@ function recap(index){
    return FESTIVAL_STAGES[i].seats.includes(id)&&Object.hasOwn(CHARMS,item)?`<p>${FESTIVAL_STAGES[i].name}　${CAST[id].name} · ${HOST_RULES[id].name}　${CHARMS[item].name}</p>`:'';
  }).join('')}</div>`:'';
  sheetOpen('recap',recordTitle(r)+' · '+recordResult(r),`<div class="sub">赢 ${countOf(r.wins)} / ${countOf(r.rounds)} 轮　最高威力 ${countOf(r.best)}　附魔 ${countOf(r.enchants)} 张</div>
-   <div class="scroll recordBody">${route}<div class="paper"><b>最终技能</b>${skills}</div><p class="sub">点开每一轮，查看结算时的手牌和加成。</p>${rows}</div>
+   <div class="scroll recordBody">${route}<div class="paper"><b>最终技能</b>${skills}</div><p class="sub">点开每一轮，能看结算时的手牌和加成。</p>${rows}</div>
    ${key('close',G.phase==='end'?'返回结算':'返回战绩','jade')}`,true,'book');
 }
 
@@ -7141,10 +7141,10 @@ function settleSheet(){
   if(s.mixes?.length)line+='<p class="roadEffect">'+s.mixes.join('　')+'</p>';
   return `<div class="report ${s.won?'top':''}">${avatar(p.seat)}<section>${NAMES[p.seat]}　<b>${s.bust?'爆牌':s.won?'胜出':'落败'}</b><p>${s.bust?s.raw+' / '+s.limit+' 点':s.raw+' '+signed(s.bonus)+' = '+s.power}　盾 ${s.shield}</p>${line}${receipt(s)}${rewardFooter(s)}${p.trail.length?'<p class="tricklog">'+moveSummary(p)+'</p>':''}</section><div>${ico('veg')} ${p.hp}<strong>${s.delta?signed(s.delta):'±0'}</strong></div></div>`;
  }).join('');
- let title=end?(G.festival?festivalFinish(G.festival):win?'牌桌冠军':me.hp?'牌局结束':'胡萝卜耗尽'):'第 '+G.r+' 轮 · 结算';
+ let title=end?(G.festival?festivalFinish(G.festival):win?'牌桌冠军':me.hp?'牌局结束':'胡萝卜没了'):'第 '+G.r+' 轮 · 结算';
  const champs=G.out.champions.map(i=>NAMES[i]).join('、');
- const stat=G.festival?festivalSummary(G):end?`${win?'冠军':'本局领先'} <b>${champs}</b> · ${LEVELS[level]}<br>你赢了 ${me.wins} 轮，最高威力 ${me.best}。`:`${G.out.highest===null?'全员爆牌':G.out.winners.map(i=>NAMES[i]).join('、')+' 以 '+G.out.highest+' 威力胜出'}。${G.r>=10?'本轮加赛额外扣 '+(G.r-9)+' 根。':''}`;
- let extras=`<div class="sub">${stat}${end?'':(G.festival?'':'<br>')+'本轮收入 +'+me.income+' 金　余额 '+me.coins+' 金'}</div><div class="scroll">${rows}</div><div class="actions">${key(end?'lobby':'close',end?'回到首页':'看牌桌','')}${key(end?(G.festival?'festival':'start'):'next',end?'再来一局':'轮后奖励','gold wide',end?'crown':'star')}</div>`;
+ const stat=G.festival?festivalSummary(G):end?`${win?'冠军':'本局领先'} <b>${champs}</b> · ${LEVELS[level]}<br>你赢了 ${me.wins} 轮，最高威力 ${me.best}。`:`${G.out.highest===null?'全员爆牌':G.out.winners.map(i=>NAMES[i]).join('、')+' 以 '+G.out.highest+' 威力胜出'}。${G.r>=10?'这轮加赛多扣 '+(G.r-9)+' 根。':''}`;
+ let extras=`<div class="sub">${stat}${end?'':(G.festival?'':'<br>')+'这轮收入 +'+me.income+' 金　余额 '+me.coins+' 金'}</div><div class="scroll">${rows}</div><div class="actions">${key(end?'lobby':'close',end?'回到首页':'看牌桌','')}${key(end?(G.festival?'festival':'start'):'next',end?'再来一局':'轮后奖励','gold wide',end?'crown':'star')}</div>`;
  if(end)extras=`<button class="finalRecord" data-act="recap-0">${ico(G.seal?'crown':'book')}${findPath(me.starter)?.name||'经典'} · ${G.seal||'本局记录'}<span>逐轮回看 〉</span></button>`+extras;
  sheetOpen('settled',title,extras,true,end?'crown':'veg');
 }
@@ -7157,7 +7157,7 @@ function setSlot(tour,raw){
 }
 function save(){
  if(G.phase==='lobby')return;
- if(!setSlot(!!G.festival,G.phase==='end'?'':JSON.stringify(G)))toast('本次进度仅保留到关闭页面');
+ if(!setSlot(!!G.festival,G.phase==='end'?'':JSON.stringify(G)))toast('这次进度只保存到关掉页面前');
 }
 let lobbyLevel=level;
 function lobby(){
@@ -7186,13 +7186,13 @@ function human(action){
  else sound(action==='stand'?'stand':'skill');
  if(me.state==='bust')sound('bust',.11);
  if(action==='hit'&&me.state==='bust'&&sneakOK(me,'ghost')){
-  G.phase='rescue';G.say='可发动鬼手';paint();save();ghostChoice();return
+  G.phase='rescue';G.say='可以发动鬼手';paint();save();ghostChoice();return
  }
  if(me.used===action&&me.state==='go'){
   G.say='发动 '+lookup[action].name;
   G.ps.forEach(p=>drawSeat(p));footer();save();return;
  }
- G.phase='bots';G.say=me.state==='bust'?'等待揭晓':action==='hit'?'你要了一张牌':'你已停牌';
+ G.phase='bots';G.say=me.state==='bust'?'等大家打完亮牌':action==='hit'?'你又要了一张牌':'你已停牌';
  drawSeat(me,action==='stand'?-1:me.hand.length-1);
  G.active=0;footer();save();later(nextBot,410);
 }
@@ -7203,7 +7203,7 @@ function nextBot(){
  if(!next){
   if(me.state==='go'){
    readTable(me,G.ps);
-   G.phase='play';G.active=0;G.say=G.r>=10?'加赛 · 败者额外扣 '+(G.r-9)+' 根':'轮到你了';paint();save();return;
+   G.phase='play';G.active=0;G.say=G.r>=10?'加赛 · 输家多扣 '+(G.r-9)+' 根':'轮到你了';paint();save();return;
   }
   if(G.ps.some(p=>p.hp>0&&p.state==='go')){G.active=0;later(nextBot,110);return}
   G.out=scoreRound(G.ps,G.r);
@@ -7261,7 +7261,7 @@ function handle(k){
  else if(k==='guide')guide();
  else if(k==='book'){libraryBack=sheet;filter='全部';collection()}
  else if(k.startsWith('filter')){filter=['全部','主动','上限','威力','守护','奇策','附魔','搭配'][+k.slice(6)];collection()}
- else if(k==='quit')sheetOpen('quit','结束这局？','<div class="info">本局技能、附魔和剩余胡萝卜将清空。</div><div class="actions">'+key('close','取消')+key('erase','确认结束','red')+'</div>');
+ else if(k==='quit')sheetOpen('quit','要结束这局吗？','<div class="info">这局的技能、附魔和胡萝卜都会清空。</div><div class="actions">'+key('close','取消')+key('erase','确认结束','red')+'</div>');
  else if(k==='erase'&&sheet==='quit'){setSlot(!!G.festival,'');lobby()}
  else if(/^diff[0-5]$/.test(k)&&G.phase==='lobby')setLobbyLevel(+k.slice(4));
  else if(k==='start')start();
@@ -7313,12 +7313,12 @@ if (location.protocol !== 'file:' && window.isSecureContext && 'serviceWorker' i
     if (firstVisit) {
       const worker = registration.installing;
       worker?.addEventListener('statechange', () => {
-        if (worker.state === 'redundant') notifyLobby('离线包没存好，联网后请刷新');
+        if (worker.state === 'redundant') notifyLobby('离线包没存好，联网后刷新一下');
       });
-      workers.ready.then(() => notifyLobby('已存好，断网也能玩'));
+      workers.ready.then(() => notifyLobby('已经存好，断网也能玩'));
     }
   }).catch(() => {
-    if (firstVisit) notifyLobby('离线包没存好，联网后请刷新');
+    if (firstVisit) notifyLobby('离线包没存好，联网后刷新一下');
   });
 }
 
