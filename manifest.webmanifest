@@ -1,0 +1,15 @@
+{
+  "name": "萝卜牌局 21 · 灯市闯关",
+  "short_name": "萝卜牌局 21",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#110d20",
+  "theme_color": "#130e23",
+  "icons": [
+    {"src": "./icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any"},
+    {"src": "./icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any"},
+    {"src": "./maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable"}
+  ]
+}
