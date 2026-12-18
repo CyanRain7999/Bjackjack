@@ -519,6 +519,17 @@ header{z-index:1;background:linear-gradient(#150e26,#211434);box-shadow:0 2px 0 
 .compact .sheet.dressing{gap:7px;padding-top:10px;padding-bottom:12px}
 .compact .closetLine{font-size:14px}
 .compact .frock{gap:3px}
+.heroLink{padding:4px 6px 5px 9px;line-height:1.2;font-size:14px;color:#9fffdc;clip-path:var(--pixel);background:#143a3e;box-shadow:inset 0 0 0 1px #5aa79a,inset 0 -3px #0b232d}
+#app.compact.lobby #me .meInfo{gap:0}
+#app.compact.lobby #me .heroLink{padding-block:2px 3px}
+.cabinet .cameo .heroBadge{position:absolute;top:2px;right:2px;width:19px;height:19px;filter:drop-shadow(0 2px #35132e);pointer-events:none}
+.heroChoice{flex:none;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px}
+.heroChoice b{display:flex;align-items:center;gap:6px;color:#ffe58a;font-size:17px}
+.heroChoice small{display:block;color:var(--ghost);font-size:14px;margin-top:2px}
+.dressing .heroChoice .key{font-size:19px;height:52px}
+.compact .dressing .heroChoice .key{height:46px}
+.compact .dressing .wearCaption{min-height:34px;font-size:16px}
+.compact .dressing .garments{gap:4px}
 
 
 /* Display the selected portrait as a collector's card. */
@@ -3317,7 +3328,7 @@ const CAST=[
 // Public tells and private decision weights share a CAST index, not a seat.
 // "caught" and "fooled" are spoken only after the human commits to a check.
 const RIVAL_STYLES=[
- {title:'自由搭配',hint:'每轮可用一次主动技能，千术按行动冷却。'},
+ {title:'自由搭配',hint:'看手里的牌选招，没固定套路。',caught:'夜宵少了两根！',fooled:'我在数萝卜呢！'},
  {title:'诱敌',hint:'常故意露出牌角，骗你先抓空。',path:'f7',favorites:['f7a','f7c'],
   bait:.23,loud:.94,watch:-.04,caught:'尾巴露了！',fooled:'上钩啦！'},
  {title:'换袖',hint:'袖牌能换高分就敢出手，很少虚晃。',path:'f7',favorites:['f7b','f4c','p45'],
@@ -3344,16 +3355,26 @@ function rivalOf(p){return rivalStyle(p.seat>0?p.castId:0)}
 const legacySeats=[0,1,2,3];
 let seated=legacySeats;
 function actorId(seat){return seated[seat]??0}
-function randomSeats(previous){
- const pool=mix(CAST.map((_,id)=>id).slice(1));
+function validHero(id){return Number.isInteger(id)&&id>=0&&id<CAST.length}
+function validCast(ids){
+ return Array.isArray(ids)&&ids.length===4&&new Set(ids).size===4&&[...ids].every(validHero);
+}
+// Work on a copy: the lobby can preview a new player while an older game is saved.
+function withHero(ids,hero){
+ const seats=(validCast(ids)?ids:legacySeats).slice();
+ const other=seats.indexOf(hero);
+ if(other>0)seats[other]=seats[0];
+ seats[0]=hero;
+ return seats;
+}
+function randomSeats(previous,hero=0){
+ const pool=mix(CAST.map((_,id)=>id).filter(id=>id!==hero));
  // A rematch should feel fresh even if the same trio happens to come up.
  if(previous&&pool.slice(0,3).every(id=>previous.includes(id)))pool[0]=pool[3];
- return [0,...pool.slice(0,3)];
+ return [hero,...pool.slice(0,3)];
 }
 function seatCast(game,ids){
- const valid=Array.isArray(ids)&&ids.length===4&&ids[0]===0&&new Set(ids).size===4&&
-   [...ids].every(id=>Number.isInteger(id)&&id>=0&&id<CAST.length);
- seated=game.cast=(valid?ids:legacySeats).slice();
+ seated=game.cast=(validCast(ids)?ids:legacySeats).slice();
  // Use the local catalog, never arbitrary display text from a saved game.
  game.names=seated.map(id=>CAST[id].name);
  game.names.forEach((name,i)=>{
@@ -5017,7 +5038,7 @@ function start(tour=false,fresh=false){
  // Keep the previous save until createGame writes a new, complete opening.
  level=lobbyLevel;
  if(tour){routeSheet();return}
- createGame(fresh?randomSeats(G.cast):G.cast);
+ createGame(fresh?randomSeats(G.cast,preferredHero):G.cast);
 }
 function createGame(ids,festival=null){
  G={v:7,level,phase:'opening',r:0,ps:[0,1,2,3].map(actor),refresh:2,active:-1};
@@ -5099,14 +5120,26 @@ function dimensionalCard(c,back,fresh,flip){
 }
 
 let modelId=0;
+function selectHero(){
+ if(G.phase!=='lobby'||sheet!=='inspect'||!validHero(modelId)||modelId===preferredHero)return;
+ preferredHero=modelId;
+ const saved=store.set('hero',preferredHero);
+ firstRoutes=null;
+ seatCast(G,withHero(G.cast,preferredHero));
+ identifySeats(G);
+ G.ps.forEach(p=>drawSeat(p));
+ sound('save');
+ openCloset(preferredHero,saved?'已切换':'仅本次');
+}
 function openCloset(id,notice=''){
- if(G.phase!=='lobby'||!CAST[id])return;
+ if(G.phase!=='lobby'||!validHero(id))return;
  modelId=id;
  const c=CAST[id],outfit=wardrobe[id];
- const place=['本人','左家','对家','右家'][G.cast.indexOf(id)]||'候场';
+ const active=id===preferredHero;
+ const place=['主控','左家','对家','右家'][G.cast.indexOf(id)]||'候场';
  const mark=['♠','♥','♣','♦'][id%4];
  const corner=`<span class="cornerSig" aria-hidden="true">${RANK[id+1]}<i>${mark}</i></span>`;
- const tabs=CAST.map((m,j)=>`<button class="cameo ${id===j?'chosen':''}" data-act="model-${j}" aria-pressed="${id===j}">${spriteFace(j)}${m.name}</button>`).join('');
+ const tabs=CAST.map((m,j)=>`<button class="cameo ${id===j?'chosen':''}" data-act="model-${j}" aria-pressed="${id===j}" aria-label="${m.name}${j===preferredHero?'，当前主控':''}">${spriteFace(j)}${j===preferredHero?ico('crown','heroBadge'):''}${m.name}</button>`).join('');
  const clothes=suitNames.map((name,n)=>`<button class="frock style${n}" data-act="wear-${n}" aria-pressed="${outfit===n}">${ico('garb'+n)}${name}</button>`).join('');
  sheetOpen('inspect','衣橱　'+c.name+' · '+c.species,`<div class="boutique">
  <div class="dressingRoom"><div id="showcase" role="img" aria-label="${c.name} · ${suitNames[outfit]}"><div class="folio ${id%2?'warm':'cool'}">${corner}<div class="heroStamp">${spriteFace(id)}</div>${corner}<span class="chairTag">${place}</span></div></div>
@@ -5114,7 +5147,11 @@ function openCloset(id,notice=''){
  <div class="garments" role="group" aria-label="选择时装">${clothes}</div>
  </div>
  <div class="closetLine"><span>「${c.line}」</span><b role="status">${notice}</b><button class="pauseGame" data-act="backs">牌背 〉</button></div>
- <div class="cabinet" role="group" aria-label="选择牌友">${tabs}</div>`,true,'star');
+ <div class="cabinet" role="group" aria-label="选择牌友">${tabs}</div>
+ <div class="heroChoice">
+   <div><b>${ico('crown')}主控 · ${CAST[preferredHero].name}</b><small>切换只影响新局</small></div>
+   ${active?key('close','完成','jade'):key('setHero','设为主控','gold')}
+ </div>`,true,'star');
 }
 function wearOutfit(n){
  if(G.phase!=='lobby'||sheet!=='inspect'||!suitNames[n])return;
@@ -5137,6 +5174,8 @@ const icons={主动:'bolt',上限:'plus',威力:'blade',守护:'ward',奇策:'st
 const signed=v=>(v>=0?'+':'')+v;
 const key=(id,title,kind='',icon='',off=false)=>`<button class="key ${kind}" data-act="${id}" ${off?'disabled':''}>${icon?ico(icon):''}${title}</button>`;
 const store={get(k,v){try{return localStorage.getItem('turnip.21.'+k)??v}catch{return v}},set(k,v){try{localStorage.setItem('turnip.21.'+k,v);return true}catch{return false}}};
+let preferredHero=Number(store.get('hero',0));
+if(!validHero(preferredHero))preferredHero=0;
 const defaults=[0,1,3,4,0,1,0,2,4,3];
 const wardrobe=CAST.map((_,id)=>{
  const n=Number(store.get(outfitKey(id),defaults[id]));
@@ -5206,7 +5245,9 @@ function drawSeat(p,fresh=-1,flip=false){
    $('myHand').innerHTML=handHTML(p,true,fresh,false);
    const s=p.result||evalHand(p);
    let gear=G.phase==='lobby'?'':`<div class="stats"><b class="${s.bust?'bad':''}"><i>威力 </i>${s.bust?'爆牌':s.power}</b><em>${s.raw}点 ${signed(s.bonus)}</em></div>`;
-   $('me').innerHTML=character(0,p.result?.won?'happy':'')+`<div class="meInfo"><h3>小白 <i class="hpval">${p.hp}/9</i>${s.shield?ico('ward')+s.shield:''}</h3><div class="garden">${Array.from({length:9},(_,k)=>ico('veg',k>=p.hp?'empty':'')).join('')}</div></div>${gear}`;
+   const switchHint=G.phase==='lobby'?'<span class="heroLink">换主控 〉</span>':'';
+   $('me').setAttribute('aria-label',NAMES[0]+(switchHint?'，换主控或换装':'，点数、威力和附魔详情'));
+   $('me').innerHTML=character(0,p.result?.won?'happy':'')+`<div class="meInfo"><h3>${NAMES[0]} <i class="hpval">${p.hp}/9</i>${s.shield?ico('ward')+s.shield:''}${switchHint}</h3><div class="garden">${Array.from({length:9},(_,k)=>ico('veg',k>=p.hp?'empty':'')).join('')}</div></div>${gear}`;
    return;
  }
  let el=$('seat'+i);
@@ -5386,7 +5427,8 @@ function guide(){
  ${sleightGuide()}
   <h3>亮牌后，谁扣胡萝卜？</h3><p>没爆牌的人比威力，并列最高就一起赢。输了扣 1 根，爆牌扣 2 根，再加上赢家的额外伤害。要是有几个人一起赢，额外伤害只算最高的那份。只有输了又没爆牌的人，才能反伤赢家。护盾能挡伤害，只管这一轮。胡萝卜最多补到 9 根。</p>
  <h3>自由局什么时候结束？</h3><p>第 10 轮开始加赛。输家这一轮多扣 1 根，下一轮多扣 2 根，往后每轮再多扣 1 根。护盾挡不住这部分。只剩一人、你出局，或打完 18 轮，这局就结束。先比谁剩的胡萝卜多，再比谁赢的轮数多，还一样就比谁单轮威力最高。要是全桌一起出局，就只给最后一轮上桌的人排名。</p>
- <h3>认识牌友，换一款牌背</h3><p>自由局每次来三位牌友，闯关能遇到全部九位。点头像看看她平常怎么玩，下次就更好猜她有没有出千。首页点角色或「衣橱」可以换装、挑牌背。打完闯关后，单局点亮 3 盏灯、第一次通关、单局点亮 9 盏灯并通关，各能解锁一款牌背。</p>
+ <h3>怎么换主控？</h3><p>首页点「换主控」或「衣橱」，选一位牌友，再点「设为主控」。新局就由她上场。继续旧局会保留原来的主控。换人不加技能，流派照常选。比如你用雪团闯关，到了望月台，小白会来补位，桌主从桃桃和星砂里选。</p>
+ <h3>认识牌友，换一款牌背</h3><p>自由局每次来三位牌友，闯关能遇到其余九位。点头像看看她平常怎么玩，下次就更好猜她有没有出千。首页点角色或「衣橱」可以换装、挑牌背。打完闯关后，单局点亮 3 盏灯、第一次通关、单局点亮 9 盏灯并通关，各能解锁一款牌背。</p>
  <h3>想换难度重新玩？</h3><p>回首页点「自由牌局」或「灯市闯关」。有存档时，可以继续上次的牌局，也可以另选难度重新开局。两种模式各存一局，重开只会替换所选模式的进度。战绩和解锁的牌背都保留。</p>
  <h3>六档难度有什么区别？</h3><p>菜鸟常冒险。低难度会看离爆牌还差几点，中难度会试算几种摸牌结果，高难度还会估算别人有多强。大师会往后多算一步，鬼神还会猜暗牌、考虑加赛时多扣的胡萝卜。难度再高，对手也看不到你的暗牌。</p></div></div>`;
  let canQuit=G.phase!=='lobby'&&G.phase!=='end';
@@ -6022,7 +6064,7 @@ function opening(){
  const label=chosen?chosen.name+'开局':'经典开局';
  const rollLabel=p.kit?.chosen?.[p.blend]?'重发其余 11 张':'重发 13 张';
  const cards=p.pile.map((c,i)=>mini(c,'',i)).join('');
- sheetOpen('opening','选一招开局',`<div class="scroll startBody">
+ sheetOpen('opening',NAMES[0]+' · 选一招开局',`<div class="scroll startBody">
    <div class="dealPreview"><div class="dealHeading"><b aria-live="polite">第 ${d.number} 手 · ${p.pile.length} 张</b>${p.kit?mixEntry(p):''}</div>
    <div class="openingCards ${sheet==='opening'?'':'stagger'}">${cards}</div>
    ${openingButtons(p)}</div>
@@ -6657,31 +6699,38 @@ const CHARMS={
 };
 const lanternTarget=lv=>4+lv;
 const festivalKey='festival.save';
-function rollRoute(stage,relics){
- const hosts=mix(FESTIVAL_STAGES[stage].seats);
+// The default player fills a side seat. Only the original hosts have a table rule.
+function stageSeats(stage,hero){
+ return FESTIVAL_STAGES[stage].seats.map(id=>id===hero?0:id);
+}
+function rollRoute(stage,relics,hero=0){
+ const hosts=mix(stageSeats(stage,hero).filter(id=>id!==0));
  const pool=mix(Object.keys(CHARMS).filter(k=>!relics.includes(k)));
  return hosts.slice(0,2).map((host,i)=>({host,relic:pool[i]}));
 }
 function validFestival(game){
  const f=game.festival;
+ if(!validCast(game.cast))return false;
+ const hero=game.cast[0];
  if(!f||!Number.isInteger(f.stage)||!FESTIVAL_STAGES[f.stage]||!Number.isInteger(f.lights)||
     f.lights<0||f.lights>12||!Number.isInteger(f.goal)||f.goal<1||f.goal>12||
     !Array.isArray(f.relics)||!Array.isArray(f.hosts)||f.relics.length!==f.stage+1||
     f.hosts.length!==f.relics.length||!f.relics.every(k=>Object.hasOwn(CHARMS,k))||
-    !f.hosts.every((id,i)=>FESTIVAL_STAGES[i].seats.includes(id))||game.cast?.[2]!==f.hosts[f.stage])return false;
+    !f.hosts.every((id,i)=>id!==hero&&FESTIVAL_STAGES[i].seats.includes(id))||game.cast[2]!==f.hosts[f.stage]||
+    !stageSeats(f.stage,hero).every(id=>game.cast.includes(id)))return false;
  if(game.phase==='route'){
    const next=FESTIVAL_STAGES[f.stage+1];
    return !!next&&game.r===(f.stage+1)*3&&Array.isArray(f.routes)&&f.routes.length===2&&
-    f.routes.every(o=>next.seats.includes(o.host)&&Object.hasOwn(CHARMS,o.relic)&&!f.relics.includes(o.relic));
+    f.routes.every(o=>o.host!==hero&&next.seats.includes(o.host)&&Object.hasOwn(CHARMS,o.relic)&&!f.relics.includes(o.relic));
  }
  if(game.phase==='opening')return f.stage===0&&game.r===0;
  if(['round','draft','build'].includes(game.phase)&&
    (f.last?.host!==f.hosts[f.stage]||![0,1,2].includes(f.last?.gain)))return false;
  return Number.isInteger(game.r)&&game.r>f.stage*3&&game.r<=3*(f.stage+1);
 }
-function festivalCast(stage,host){
- const [a,b]=mix(FESTIVAL_STAGES[stage].seats.filter(id=>id!==host));
- return [0,a,host,b];
+function festivalCast(stage,host,hero=0){
+ const [a,b]=mix(stageSeats(stage,hero).filter(id=>id!==host));
+ return [hero,a,host,b];
 }
 function applyFestivalRules(game){
  const f=game.festival;
@@ -6696,7 +6745,7 @@ function firstTable(choice){
  const festival={stage:0,hosts:[choice.host],relics:[choice.relic],goal:lanternTarget(level),lights:0,
    stageLights:0,spent:false,pledgedRound:0,last:null};
  firstRoutes=null;
- createGame(festivalCast(0,choice.host),festival);
+ createGame(festivalCast(0,choice.host,G.cast[0]),festival);
 }
 function leavingTable(game){
  return !!game.festival&&[3,6].includes(game.r);
@@ -6704,7 +6753,7 @@ function leavingTable(game){
 function nextRoutes(){
  const f=G.festival;
  G.phase='route';
- f.routes=rollRoute(f.stage+1,f.relics);
+ f.routes=rollRoute(f.stage+1,f.relics,G.cast[0]);
  save();routeSheet();
 }
 function changeTable(choice){
@@ -6716,7 +6765,7 @@ function changeTable(choice){
  const rivals=[1,2,3].map(actor);
  splitTable(rivals);
  G.ps=[me,...rivals];
- seatCast(G,festivalCast(f.stage,choice.host));
+ seatCast(G,festivalCast(f.stage,choice.host,G.cast[0]));
  identifySeats(G);
  applyFestivalRules(G);
  for(const q of rivals){
@@ -6798,7 +6847,7 @@ function runSummary(slot){
  const stats=f?festivalIcon('lantern')+f.lights+' / '+f.goal+' 盏':cash(p.coins||0);
  const cards=(p.hand?.length?p.hand:p.pile).slice(-3);
  return `<div class="runSummary"><div>
-   <b>上次玩到　${LEVELS[slot.level]}难度</b>
+   <b>存档 · ${CAST[validCast(slot.cast)?slot.cast[0]:0].name} · ${LEVELS[slot.level]}难度</b>
    <p>${stage}${step}</p>
    <div>${ico('veg')} ${countOf(p.hp)} / 9　${stats}</div>
   </div><div class="runCards" aria-hidden="true">${cards.map(c=>mini(c)).join('')}</div></div>`;
@@ -6810,10 +6859,10 @@ function runPicker(tour){
  sheetOpen('resume',tour?'灯市闯关':'自由牌局',`<div class="scroll runPicker">
    ${runSummary(slot)}
    ${key('resumeGame','继续游戏','jade','veg')}
-   <div class="divider">新局难度</div>
+   <div class="divider">新局 · ${CAST[preferredHero].name} · 选难度</div>
    <div class="newLevels">${difficultyRow('level-')}</div>
    ${key('freshGame','重新开局','gold','drawtwo')}
-   <p class="sub">继续游戏保留原难度。新难度只用于新局。</p>
+   <p class="sub">继续游戏会保留原来的主控和难度。</p>
  </div>`,true,tour?'crown':'book');
 }
 function confirmNewRun(){
@@ -6822,7 +6871,7 @@ function confirmNewRun(){
  const warning=pendingTour?'选好第一桌才会覆盖原来的闯关进度。自由牌局不受影响。':
    '重开会覆盖原来的自由牌局。灯市闯关不受影响。';
  sheetOpen('replaceRun','确认重新开局？',`${runSummary(slot)}
-   <div class="paper replaceNote"><b>${mode} · ${LEVELS[lobbyLevel]}难度</b><p>${warning}</p></div>
+   <div class="paper replaceNote"><b>${mode} · ${CAST[preferredHero].name} · ${LEVELS[lobbyLevel]}难度</b><p>${warning}</p></div>
    <div class="actions">${key('close','取消')}${key('confirmFresh',pendingTour?'去选新桌':'确认重开','red wide')}</div>`,true,'drawtwo');
 }
 function lobbyAction(k){
@@ -6865,7 +6914,7 @@ function routeTile(o,i){
 let firstRoutes;
 function routeSheet(){
  const f=G.festival,stage=f?f.stage+1:0;
- const choices=f?f.routes:(firstRoutes??=rollRoute(0,[]));
+ const choices=f?f.routes:(firstRoutes??=rollRoute(0,[],G.cast[0]));
  const heading=f?'第'+(stage+1)+'桌 · 选桌主':'灯市闯关 · 选桌主';
  const intro=f?`<div class="roadLead">${festivalIcon('lantern')}${f.lights} / ${f.goal} 盏　${ico('veg')}${G.ps[0].hp} → ${Math.min(9,G.ps[0].hp+1)}　带上牌、技能和宝物</div>
  <p class="roadRules">${stage===2?'最后三轮，这桌至少要点一盏灯。':'再战三轮，押灯机会已刷新。'}选桌后直接发牌。</p>`:
@@ -6995,7 +7044,7 @@ function logRound(game){
    duel:f?{...f.last}:undefined});
  if(!game.out.ended)return;
  const id=findPath(p.starter)?.id, won=game.out.champions.includes(0);
- const rec={id:id||'classic',level:game.level,won,rounds:game.r,wins:p.wins,best:p.best,
+ const rec={id:id||'classic',hero:game.cast?.[0]??0,level:game.level,won,rounds:game.r,wins:p.wins,best:p.best,
    skills:p.skills.slice(),enchants:p.pile.filter(c=>c.e).length,turns:game.turns};
  if(recordSaved)records=readRecords();
  records.total++;
@@ -7021,7 +7070,7 @@ function logRound(game){
  recordSaved=store.set(recordKey,JSON.stringify(records));
 }
 function recordTitle(r){
- return (findPath(r.id)?.name||'经典')+' · '+(LEVELS[countOf(r.level)]||'中');
+ return CAST[validHero(r.hero)?r.hero:0].name+' · '+(findPath(r.id)?.name||'经典')+' · '+(LEVELS[countOf(r.level)]||'中');
 }
 function recordResult(r){
  return r.festival?(r.won?'通关':'止步'):(r.won?'夺冠':'落败');
@@ -7115,10 +7164,11 @@ function lobby(){
  level=lobbyLevel;
  token++;queue=null;closeSheet();
  const classic=!G&&!store.get('pixel.first','');
- const ids=stored?stored.cast:classic?legacySeats.slice():randomSeats(G?.cast);
+ const ids=stored||classic?withHero(stored?.cast,preferredHero):randomSeats(G?.cast,preferredHero);
  if(classic)store.set('pixel.first',1);
  G={v:7,level,phase:'lobby',r:0,ps:[0,1,2,3].map(actor),active:-1};
  seatCast(G,ids);
+ identifySeats(G);
  [[1,0,13,1],[5,1,12,3],[8,2,1,0],[3,3,10,2]].forEach(([a,b,c,d],i)=>G.ps[i].hand=[card(a,b),card(c,d)]);
  // A few visible samples introduce all the card families before a new deal.
  G.ps[0].hand=[liveCard({kind:'mahjong',r:5,s:2,e:''}),card(1,0),liveCard({kind:'tarot',arcana:'sun',r:9,s:1,e:''})];
@@ -7203,7 +7253,8 @@ function handle(k){
  if(/^pace[123]$/.test(k)&&sheet==='guide'){botPace=+k.at(-1);store.set('pace',botPace);guide();return}
  if(k==='records'&&G.phase==='lobby'){recordBook();return}
  if(k.startsWith('recap-')&&['records','settled'].includes(sheet)){recap(Number(k.slice(6)));return}
- if(k==='closet'){openCloset(modelId);return}
+ if(k==='closet'){openCloset(preferredHero);return}
+ if(k==='setHero'){selectHero();return}
  if(k.startsWith('model-')){openCloset(+k.slice(6));return}
  if(k.startsWith('wear-')){wearOutfit(+k.slice(5));return}
  if(k==='close')escapePanel();

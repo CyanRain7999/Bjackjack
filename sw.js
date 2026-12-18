@@ -1,5 +1,5 @@
 // build-pwa.mjs fills in both constants. Keep other GitHub Pages projects intact.
-const version = 'ea7e455c0888b327';
+const version = 'cec5c85f8d1fd4b6';
 const assets = ["index.html","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","maskable-512.png"];
 const base = self.registration.scope;
 const prefix = 'carrot21:' + encodeURIComponent(base) + ':';
