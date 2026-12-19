@@ -452,6 +452,9 @@ header{z-index:1;background:linear-gradient(#150e26,#211434);box-shadow:0 2px 0 
 #app:not(.lobby) .meBar .stats{min-width:81px;width:auto}
 #app .meInfo h3{white-space:nowrap}
 #app.lobby .word{cursor:default}
+.verTag{position:absolute;top:7px;right:11px;z-index:1;pointer-events:none;font-size:13px;line-height:1;color:#e7d9fa99;text-shadow:0 1px #0d071b}
+#app:not(.lobby) .verTag{display:none}
+#app.landscape .verTag{top:10px;right:18px;font-size:14px}
 .cabinet{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .cameo{font-size:14px;padding:2px 1px 5px;color:#e9cbff;line-height:1.4;background:#1b1530;border-radius:7px}
 .cameo .mascot{height:55px;width:100%;margin:0 auto 3px}
@@ -1517,6 +1520,7 @@ button.pathIndex:disabled{border:0;opacity:.85;color:#cebedb}
 </header>
 <section id="board">
 <div id="surface"><div class="frame wood"></div><div class="frame trim"></div><div class="frame felt"></div></div>
+<div class="verTag">版本 1.0.6</div>
 <div id="opponents"></div>
 <div id="heart"><div id="logo"></div><div id="announce" aria-live="polite" hidden></div></div>
 <button class="hand" id="myHand" data-act="inspect0" aria-label="我的手牌"></button>
